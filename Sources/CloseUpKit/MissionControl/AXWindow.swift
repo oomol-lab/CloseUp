@@ -251,6 +251,14 @@ private extension AXUIElement {
             case .absent: role = ""
             case .failed: return .failed
             }
+            // Only a button can be a dot: skip the frame read for every other
+            // child, so the scan stays cheap (it can run on the hover path) and
+            // an unrelated child that cannot report its frame never poisons an
+            // otherwise valid set of dots into `.failed`.
+            guard role == kAXButtonRole as String else {
+                controls.append(.init(role: role, frame: .null))
+                continue
+            }
             let frame: CGRect
             switch child.readFrame() {
             case .value(let value): frame = value
