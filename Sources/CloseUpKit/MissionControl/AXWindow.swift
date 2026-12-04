@@ -211,16 +211,22 @@ private extension AXUIElement {
                 return .failed
             }
         }
+        // Sequential on purpose: a failed position read already cost one full
+        // messaging timeout, so never pay a second one for the size.
         var origin = CGPoint.zero
+        switch value(kAXPositionAttribute) {
+        case .value(let position):
+            guard AXValueGetValue(position, .cgPoint, &origin) else { return .absent }
+        case .absent: return .absent
+        case .failed: return .failed
+        }
         var size = CGSize.zero
-        switch (value(kAXPositionAttribute), value(kAXSizeAttribute)) {
-        case (.value(let position), .value(let extent)):
-            guard AXValueGetValue(position, .cgPoint, &origin), AXValueGetValue(extent, .cgSize, &size) else { return .absent }
+        switch value(kAXSizeAttribute) {
+        case .value(let extent):
+            guard AXValueGetValue(extent, .cgSize, &size) else { return .absent }
             return .value(CGRect(origin: origin, size: size))
-        case (.failed, _), (_, .failed):
-            return .failed
-        default:
-            return .absent
+        case .absent: return .absent
+        case .failed: return .failed
         }
     }
 
