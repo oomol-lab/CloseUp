@@ -3,6 +3,18 @@
     <channel>
         <title>CloseUp</title>
         <item>
+            <title>1.0.5</title>
+            <pubDate>Fri, 04 Dec 2026 09:00:53 +0000</pubDate>
+            <sparkle:version>20261204085920</sparkle:version>
+            <sparkle:shortVersionString>1.0.5</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.5
+
+- fix(overlay): support windows with self-drawn traffic lights (#15)
+]]></description>
+            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.5/CloseUp-1.0.5-x86_64.zip" length="2263834" type="application/octet-stream" sparkle:edSignature="VlPHNLPLPQqd66Eq5v+cuEh9BTj2xqShvF+t0urOvQP7iXcgYfzdYcSgnz6xUxpAZsKT45MQ1C+c+w+JQlrRCw=="/>
+        </item>
+        <item>
             <title>1.0.4</title>
             <pubDate>Thu, 19 Nov 2026 08:04:03 +0000</pubDate>
             <sparkle:version>20261119080217</sparkle:version>
@@ -38,19 +50,6 @@
 - fix(overlay): no slide animation when hover moves between windows (#8)
 ]]></description>
             <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.3/CloseUp-1.0.3-x86_64.zip" length="2230240" type="application/octet-stream" sparkle:edSignature="+9MOwV8jMyNzbPgsHPCmH6TD4HEr0Xec2iG3AtoWrkydMBxg+BwjF5sqGjFwZW8BaVxPUq4oRP2ew6aNTDsCBw=="/>
-        </item>
-        <item>
-            <title>1.0.2</title>
-            <pubDate>Sat, 04 Jul 2026 01:53:43 +0000</pubDate>
-            <sparkle:version>20260704015226</sparkle:version>
-            <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.2
-
-- fix(overlay): macOS 27 support — WindowManager-composited Mission Control + field diagnostics (#5)
-- docs(readme): add screenshots to all READMEs (#3)
-]]></description>
-            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.2/CloseUp-1.0.2-x86_64.zip" length="2245105" type="application/octet-stream" sparkle:edSignature="ZQOiAugb42Z5Lw5MXyXFWRaOVzNhrpGdLyKgC0vdoblwIW9Fl2UpmzU/kgq0w94beNj1Me7Zw9FXwKHc8dgqAw=="/>
         </item>
     </channel>
 </rss>
