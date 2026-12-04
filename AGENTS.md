@@ -615,6 +615,20 @@ conventional behaviour; each is intentional and load-bearing.
   hide-menu-bar-icon toggles, SMAppService for login). Keep the menu bar minimal —
   Enable / Check for Updates / Settings / Quit — and do not add first-run alerts or
   onboarding/warning items.
+- **Self-drawn title bars: GENERIC layout rule, ALLOW-LISTED apps only (#13).**
+  An app that draws its own traffic lights (a frameless Qt/Electron window) answers
+  `nil` for `kAXCloseButton` & co., so the capability filter rightly shows no
+  lights and middle-click blocks. `SelfDrawnTitleBar` (CloseUpKit, tested) finds
+  them among the window's direct AX children by one generic layout — exactly three
+  small `AXButton`s in one row in the top-left corner, left to right = close /
+  minimize / zoom (the macOS order) — and they stand in for any missing native
+  button, pressed via `AXPress` on the element (never a synthetic click at a
+  pixel). Self-drawn buttons carry no title/description, so position is the only
+  discriminator. The rule runs ONLY for `SelfDrawnTitleBar.supportedBundleIDs`
+  (today 爱思助手 `cn.i4Tools.mac`): applied to every app, "three small buttons in
+  the top-left corner" could press another app's back or sidebar button. Adapting
+  a new app is one line in that set — but only after verifying its AX layout AND
+  all three presses on a real install. Unlisted apps pay zero extra AX reads.
 - **Re-opening the app OPENS SETTINGS — it must NEVER reset the hide-icon flag.**
   When the menu-bar icon is hidden, the status item is the only route to
   Settings/Quit, so a user who re-invokes the app (Finder/Spotlight/`open` of the

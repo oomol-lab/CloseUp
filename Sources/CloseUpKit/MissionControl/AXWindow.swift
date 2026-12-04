@@ -184,6 +184,104 @@ private extension AXUIElement {
         guard case .value(let button) = readButton(attribute) else { return false }
         return AXUIElementPerformAction(button, kAXPressAction as CFString) == .success
     }
+
+    /// Press this window's button for `action`: the native title-bar button, or —
+    /// for an app with a self-drawn title bar (`SelfDrawnTitleBar`) — its
+    /// self-drawn one (`AXPress` on the element, not a synthetic click).
+    /// `bundleID` is the owning app's.
+    func press(_ action: WindowAction, bundleID: String?) -> Bool {
+        guard let attribute = action.axButtonAttribute else { return false }
+        if pressButton(attribute) { return true }
+        guard case .value(let lights) = selfDrawnTrafficLights(bundleID: bundleID),
+              let control = lights[action] else { return false }
+        return AXUIElementPerformAction(control, kAXPressAction as CFString) == .success
+    }
+
+    /// This element's frame (CG coordinates) from `AXPosition` + `AXSize`.
+    func readFrame() -> AXRead<CGRect> {
+        func value(_ attribute: String) -> AXRead<AXValue> {
+            var raw: CFTypeRef?
+            switch AXUIElementCopyAttributeValue(self, attribute as CFString, &raw) {
+            case .success:
+                guard let raw, CFGetTypeID(raw) == AXValueGetTypeID() else { return .absent }
+                return .value(raw as! AXValue) // swiftlint-safe: type id checked above
+            case .noValue, .attributeUnsupported:
+                return .absent
+            default:
+                return .failed
+            }
+        }
+        // Sequential on purpose: a failed position read already cost one full
+        // messaging timeout, so never pay a second one for the size.
+        var origin = CGPoint.zero
+        switch value(kAXPositionAttribute) {
+        case .value(let position):
+            guard AXValueGetValue(position, .cgPoint, &origin) else { return .absent }
+        case .absent: return .absent
+        case .failed: return .failed
+        }
+        var size = CGSize.zero
+        switch value(kAXSizeAttribute) {
+        case .value(let extent):
+            guard AXValueGetValue(extent, .cgSize, &size) else { return .absent }
+            return .value(CGRect(origin: origin, size: size))
+        case .absent: return .absent
+        case .failed: return .failed
+        }
+    }
+
+    /// The self-drawn close / minimize / zoom elements of this window element,
+    /// for an app listed in `SelfDrawnTitleBar` (issue #13); `.absent` for every
+    /// other app with ZERO AX reads. Any failed read is `.failed`, so a busy app
+    /// resolves `.indeterminate` and is retried instead of being remembered as
+    /// buttonless.
+    func selfDrawnTrafficLights(bundleID: String?) -> AXRead<[WindowAction: AXUIElement]> {
+        guard SelfDrawnTitleBar.applies(to: bundleID) else { return .absent }
+        let windowFrame: CGRect
+        switch readFrame() {
+        case .value(let frame): windowFrame = frame
+        case .absent: return .absent
+        case .failed: return .failed
+        }
+        let children: [AXUIElement]
+        switch read(kAXChildrenAttribute, as: [AXUIElement].self) {
+        case .value(let elements): children = elements
+        case .absent: return .absent
+        case .failed: return .failed
+        }
+        var controls: [SelfDrawnTitleBar.Control] = []
+        for child in children {
+            let role: String
+            switch child.read(kAXRoleAttribute, as: String.self) {
+            case .value(let value): role = value
+            case .absent: role = ""
+            case .failed: return .failed
+            }
+            // Only a button can be a dot: skip the frame read for every other
+            // child, so the scan stays cheap (it can run on the hover path) and
+            // an unrelated child that cannot report its frame never poisons an
+            // otherwise valid set of dots into `.failed`.
+            guard role == kAXButtonRole as String else {
+                controls.append(.init(role: role, frame: .null))
+                continue
+            }
+            let frame: CGRect
+            switch child.readFrame() {
+            case .value(let value): frame = value
+            case .absent: frame = .null
+            case .failed: return .failed
+            }
+            controls.append(.init(role: role, frame: frame))
+        }
+        guard let lights = SelfDrawnTitleBar.trafficLights(windowFrame: windowFrame, children: controls) else {
+            return .absent
+        }
+        return .value([
+            .close: children[lights.close],
+            .minimize: children[lights.minimize],
+            .zoom: children[lights.zoom],
+        ])
+    }
 }
 
 /// The live capability resolver: reads a window's Accessibility element to see
@@ -222,6 +320,7 @@ public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
         let clock = ContinuousClock()
         let start = clock.now
         let app = AXUIElementCreateApplication(pid)
+        let bundleID = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
         let matched = app.matchWindows(Set(windows.map(\.windowID)))
         let matchEnd = clock.now
 
@@ -236,7 +335,7 @@ public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
                     : .resolved(WindowCapabilities.none)
                 continue
             }
-            out[window.windowID] = resolve(element)
+            out[window.windowID] = resolve(element, bundleID: bundleID)
         }
         let end = clock.now
         let owner = windows.first?.ownerName ?? "?"
@@ -247,7 +346,7 @@ public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
     /// Resolve one matched window element: full-screen gate first, then the
     /// three button probes. Any failed read short-circuits to `.indeterminate`
     /// (never guess a busy app's buttons — and never pay more than one timeout).
-    private nonisolated static func resolve(_ element: AXUIElement) -> CapabilityResolution {
+    private nonisolated static func resolve(_ element: AXUIElement, bundleID: String?) -> CapabilityResolution {
         // A native full-screen window lives in its own Space; in Mission Control
         // its thumbnail sits in the top Spaces strip where the straddling cluster
         // anchors off-screen (the "wrong position" bug), and traffic-light
@@ -265,6 +364,20 @@ public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
             switch element.readButton(attribute) {
             case .value: present.append(true)
             case .absent: present.append(false)
+            case .failed: return .indeterminate
+            }
+        }
+        // A self-drawn title bar (issue #13) has no native buttons; for an
+        // allow-listed app its own buttons stand in for the missing ones. Zero
+        // reads for every other app (`selfDrawnTrafficLights` gates on the
+        // bundle id) and for any window that has all three native buttons.
+        if present.contains(false) {
+            switch element.selfDrawnTrafficLights(bundleID: bundleID) {
+            case .value(let lights):
+                for (index, action) in [WindowAction.close, .minimize, .zoom].enumerated() where lights[action] != nil {
+                    present[index] = true
+                }
+            case .absent: break
             case .failed: return .indeterminate
             }
         }
@@ -317,14 +430,15 @@ public final class AccessibilityWindowActionPerformer: WindowActionPerforming {
     public func performOnAllWindows(_ action: WindowAction, ofApp pid: pid_t) {
         // Only the window-button actions are batchable per-window; hide/quit are
         // app-level and have no per-window button.
-        guard let attribute = action.axButtonAttribute else { return }
+        guard action.axButtonAttribute != nil else { return }
         let app = AXUIElementCreateApplication(pid)
+        let bundleID = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
         // The app's FULL window list, so the batch closes / minimizes every window
         // of the app — including minimized and
         // other-Space windows that are not on-screen Mission Control thumbnails —
         // not just the captured ones.
         for window in app.allAXWindows {
-            _ = window.pressButton(attribute)
+            _ = window.press(action, bundleID: bundleID)
         }
     }
 
@@ -341,7 +455,8 @@ public final class AccessibilityWindowActionPerformer: WindowActionPerforming {
             Log.missionControl.error("no AX window matching id \(window.windowID, privacy: .public) for pid \(window.ownerPID, privacy: .public)")
             return
         }
-        if !target.pressButton(attribute) {
+        let bundleID = NSRunningApplication(processIdentifier: window.ownerPID)?.bundleIdentifier
+        if !target.press(action, bundleID: bundleID) {
             Log.missionControl.error("failed to press \(attribute, privacy: .public) on window \(window.windowID, privacy: .public)")
         }
     }
