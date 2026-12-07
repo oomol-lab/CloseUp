@@ -38,8 +38,9 @@ brew install --cask oomol-lab/tap/closeup
 Or download the DMG from [Releases](https://github.com/oomol-lab/CloseUp/releases):
 `arm64` for Apple Silicon, `x86_64` for Intel. Requires macOS 14 or later.
 
-On first launch, grant Accessibility access when asked. CloseUp uses it to find
-and press window buttons. It doesn't record your screen.
+Then open Settings → General from the menu-bar icon and click **Open
+Accessibility Settings…** to grant access. CloseUp uses it to find and press
+window buttons. It doesn't record your screen.
 
 ## Usage
 
@@ -57,8 +58,10 @@ middle-click a thumbnail to close it, or use the keyboard:
 | ⌥⌘M | Minimize all windows |
 | ⌥⌘H | Hide all other apps |
 
-Shortcuts act on the window under the pointer and only work while Mission
-Control is open. You can change them in Settings.
+⌘W to ⌘Q act on the window under the pointer. ⌥⌘W and ⌥⌘M act on every window
+of that window's app, including ones on other desktops. ⌥⌘H hides every other
+app. Shortcuts only work while Mission Control is open, and you can change them
+in Settings.
 
 ## Settings
 

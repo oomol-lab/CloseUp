@@ -34,7 +34,7 @@ brew install --cask oomol-lab/tap/closeup
 
 Oder laden Sie das DMG unter [Releases](https://github.com/oomol-lab/CloseUp/releases) herunter: `arm64` für Apple Silicon, `x86_64` für Intel. Voraussetzung ist macOS 14 oder neuer.
 
-Erlauben Sie beim ersten Start den Zugriff auf die Bedienungshilfen. CloseUp findet und drückt damit die Fensterknöpfe. Der Bildschirm wird nicht aufgezeichnet.
+Öffnen Sie danach über das Menüleistensymbol Einstellungen → Allgemein und klicken Sie auf **Bedienungshilfen-Einstellungen öffnen…**, um den Zugriff zu erlauben. CloseUp findet und drückt damit die Fensterknöpfe. Der Bildschirm wird nicht aufgezeichnet.
 
 ## Verwendung
 
@@ -51,7 +51,7 @@ Erlauben Sie beim ersten Start den Zugriff auf die Bedienungshilfen. CloseUp fin
 | ⌥⌘M | Alle Fenster im Dock ablegen |
 | ⌥⌘H | Andere Apps ausblenden |
 
-Die Kurzbefehle wirken auf das Fenster unter dem Zeiger und funktionieren nur bei geöffnetem Mission Control. Sie lassen sich in den Einstellungen ändern.
+⌘W bis ⌘Q wirken auf das Fenster unter dem Zeiger. ⌥⌘W und ⌥⌘M wirken auf alle Fenster seiner App, auch auf anderen Schreibtischen. ⌥⌘H blendet alle anderen Apps aus. Die Kurzbefehle funktionieren nur bei geöffnetem Mission Control und lassen sich in den Einstellungen ändern.
 
 ## Einstellungen
 

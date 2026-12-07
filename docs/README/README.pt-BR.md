@@ -34,7 +34,7 @@ brew install --cask oomol-lab/tap/closeup
 
 Ou baixe o DMG em [Releases](https://github.com/oomol-lab/CloseUp/releases): `arm64` para Apple Silicon, `x86_64` para Intel. Requer macOS 14 ou posterior.
 
-Na primeira abertura, permita o acesso de Acessibilidade quando for solicitado. O CloseUp usa esse acesso para encontrar e pressionar os botões das janelas. Ele não grava sua tela.
+Depois, abra Ajustes → Geral pelo ícone da barra de menus e clique em **Abrir os ajustes de acessibilidade…** para conceder o acesso. O CloseUp usa esse acesso para encontrar e pressionar os botões das janelas. Ele não grava sua tela.
 
 ## Uso
 
@@ -51,7 +51,7 @@ Abra o Mission Control e passe o ponteiro sobre uma janela. Você também pode f
 | ⌥⌘M | Minimizar todas as janelas |
 | ⌥⌘H | Ocultar as outras apps |
 
-Os atalhos agem na janela sob o ponteiro e só funcionam com o Mission Control aberto. Você pode alterá-los nos Ajustes.
+⌘W a ⌘Q agem na janela sob o ponteiro. ⌥⌘W e ⌥⌘M agem em todas as janelas do app dela, inclusive as de outras mesas. ⌥⌘H oculta todos os outros apps. Os atalhos só funcionam com o Mission Control aberto, e você pode alterá-los nos Ajustes.
 
 ## Ajustes
 

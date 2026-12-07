@@ -34,7 +34,7 @@ brew install --cask oomol-lab/tap/closeup
 
 也可以從 [Releases](https://github.com/oomol-lab/CloseUp/releases) 下載 DMG：Apple 晶片選 `arm64`，Intel 選 `x86_64`。需要 macOS 14 或以上版本。
 
-首次啟動時依提示授予輔助使用權限。CloseUp 用它來辨識並按下視窗按鈕，不會錄製螢幕。
+安裝後，從選單列圖示打開「設定」→「一般」，按一下 **打開「輔助使用」設定…** 授予輔助使用權限。CloseUp 用它來辨識並按下視窗按鈕，不會錄製螢幕。
 
 ## 使用方式
 
@@ -51,7 +51,7 @@ brew install --cask oomol-lab/tap/closeup
 | ⌥⌘M | 將所有視窗縮到最小 |
 | ⌥⌘H | 隱藏其他 App |
 
-快速鍵作用於指標下方的視窗，只在指揮中心開啟時有效，可以在設定中修改。
+⌘W 到 ⌘Q 作用於指標下方的視窗。⌥⌘W 和 ⌥⌘M 作用於該視窗所屬 App 的所有視窗，包括其他桌面上的視窗。⌥⌘H 隱藏其他所有 App。快速鍵只在指揮中心開啟時有效，可以在設定中修改。
 
 ## 設定
 

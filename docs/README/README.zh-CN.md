@@ -34,7 +34,7 @@ brew install --cask oomol-lab/tap/closeup
 
 也可以从 [Releases](https://github.com/oomol-lab/CloseUp/releases) 下载 DMG：Apple Silicon 选 `arm64`，Intel 选 `x86_64`。需要 macOS 14 或更高版本。
 
-首次启动时按提示授予辅助功能权限。CloseUp 用它来识别并按下窗口按钮，不会录制屏幕。
+安装后，从菜单栏图标打开“设置”→“通用”，点按 **打开“辅助功能”设置…** 授予辅助功能权限。CloseUp 用它来识别并按下窗口按钮，不会录制屏幕。
 
 ## 使用
 
@@ -51,7 +51,7 @@ brew install --cask oomol-lab/tap/closeup
 | ⌥⌘M | 最小化所有窗口 |
 | ⌥⌘H | 隐藏其他应用 |
 
-快捷键作用于指针下方的窗口，只在调度中心打开时生效，可以在设置中修改。
+⌘W 到 ⌘Q 作用于指针下方的窗口。⌥⌘W 和 ⌥⌘M 作用于该窗口所属应用的所有窗口，包括其他桌面上的窗口。⌥⌘H 隐藏其他所有应用。快捷键只在调度中心打开时生效，可以在设置中修改。
 
 ## 设置
 

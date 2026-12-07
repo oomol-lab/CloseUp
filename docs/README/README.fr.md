@@ -34,7 +34,7 @@ brew install --cask oomol-lab/tap/closeup
 
 Ou téléchargez le DMG depuis les [Releases](https://github.com/oomol-lab/CloseUp/releases) : `arm64` pour Apple Silicon, `x86_64` pour Intel. macOS 14 ou ultérieur requis.
 
-Au premier lancement, autorisez l’accès à l’accessibilité quand il est demandé. CloseUp s’en sert pour trouver et activer les boutons des fenêtres. Il n’enregistre pas votre écran.
+Ensuite, ouvrez Réglages → Général depuis l’icône de la barre des menus et cliquez sur **Ouvrir les réglages d’accessibilité…** pour accorder l’accès. CloseUp s’en sert pour trouver et activer les boutons des fenêtres. Il n’enregistre pas votre écran.
 
 ## Utilisation
 
@@ -51,7 +51,7 @@ Ouvrez Mission Control et placez le pointeur sur une fenêtre. Vous pouvez aussi
 | ⌥⌘M | Réduire toutes les fenêtres |
 | ⌥⌘H | Masquer les autres apps |
 
-Les raccourcis agissent sur la fenêtre sous le pointeur et ne fonctionnent que lorsque Mission Control est ouvert. Vous pouvez les modifier dans les réglages.
+⌘W à ⌘Q agissent sur la fenêtre sous le pointeur. ⌥⌘W et ⌥⌘M agissent sur toutes les fenêtres de son app, y compris celles des autres bureaux. ⌥⌘H masque toutes les autres apps. Les raccourcis ne fonctionnent que lorsque Mission Control est ouvert et se modifient dans les réglages.
 
 ## Réglages
 
