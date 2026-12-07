@@ -1,17 +1,61 @@
+<div align="center">
+
+<img src="../images/appicon.png" alt="CloseUp" width="128">
+
 # CloseUp
+
+macOS の Mission Control にウインドウ操作ボタンを。
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **日本語** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
-**コントロールを Mission Control に取り戻す。** CloseUp は、ウィンドウのコントロールをネイティブの macOS Mission Control 上に重ねて表示します。概要表示から離れることなく、任意のウィンドウを閉じる、しまう、最大化、隠す、または終了でき、さらにフルキーボード操作も追加します。無料・ネイティブ・オープンソース。
+[![Latest release](https://img.shields.io/github/v/release/oomol-lab/CloseUp?sort=semver&color=266BED)](https://github.com/oomol-lab/CloseUp/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/oomol-lab/CloseUp/ci.yml?branch=main&label=CI)](https://github.com/oomol-lab/CloseUp/actions/workflows/ci.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-266BED)](../../LICENSE)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white)](https://www.apple.com/macos/)
 
-## スクリーンショット
+</div>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/overlay-dark.png">
-    <img alt="Mission Control のサムネイルに重ねたウィンドウコントロール" src="../images/overlay-light.png" width="48%">
+    <img alt="Mission Control のサムネイルに表示されたウインドウ操作ボタン" src="../images/overlay-light.png" width="468">
   </picture>
 </p>
+
+Mission Control でウインドウにポインタを重ねると、CloseUp がボタンを表示します。ウインドウを閉じる・しまう・最大化するほか、そのアプリを隠したり終了したりできます。操作しても Mission Control は開いたままなので、そのまま次のウインドウに移れます。
+
+CloseUp は無料のオープンソースで、メニューバーに常駐し、9 言語に対応しています。
+
+## インストール
+
+```bash
+brew install --cask oomol-lab/tap/closeup
+```
+
+[Releases](https://github.com/oomol-lab/CloseUp/releases) から DMG をダウンロードすることもできます。Apple シリコンは `arm64`、Intel は `x86_64` を選んでください。macOS 14 以降が必要です。
+
+インストール後、メニューバーアイコンから「設定」→「一般」を開き、**「アクセシビリティ」設定を開く…** をクリックして許可してください。ウインドウのボタンを見つけて押すために使います。画面の録画はしません。
+
+## 使い方
+
+Mission Control を開き、ウインドウにポインタを重ねるだけです。サムネイルを中クリックして閉じることも、キーボードで操作することもできます。
+
+| ショートカット | 操作 |
+|---|---|
+| ⌘W | ウインドウを閉じる |
+| ⌘M | ウインドウをしまう |
+| ⌘F | ウインドウを最大化 |
+| ⌘H | アプリを隠す |
+| ⌘Q | アプリを終了 |
+| ⌥⌘W | すべてのウインドウを閉じる |
+| ⌥⌘M | すべてのウインドウをしまう |
+| ⌥⌘H | ほかのアプリを隠す |
+
+⌘W〜⌘Q はポインタの下にあるウインドウに対して働きます。⌥⌘W と ⌥⌘M は、そのウインドウのアプリのすべてのウインドウ（ほかのデスクトップ上のものを含む）が対象です。⌥⌘H はほかのアプリをすべて隠します。ショートカットは Mission Control が開いているときだけ有効で、設定で変更できます。
+
+## 設定
+
+表示するボタンの選択、ショートカットの変更、中クリックで閉じる機能のオン/オフ、言語の切り替え、ベータ版アップデートへの参加ができます。
 
 <p align="center">
   <picture>
@@ -20,96 +64,35 @@
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/settings-shortcuts-en-dark.png">
-    <img alt="キーボードショートカット" src="../images/settings-shortcuts-en-light.png" width="49%">
+    <img alt="ショートカット設定" src="../images/settings-shortcuts-en-light.png" width="49%">
   </picture>
 </p>
 
-## 機能
-
-- **概要から閉じる** — Mission Control でウィンドウのサムネールにポインタを重ね、赤い × をクリックすれば、そのウィンドウに切り替えることなく即座に閉じられます。
-- **中クリックで閉じる** — ウィンドウのサムネールを中クリックすると、Mission Control を開いたままそのウィンドウを閉じられます。設定でオフにできます。
-- **あらゆるウィンドウ操作** — しまう、最大化、アプリを隠す、アプリを終了する。閉じる・しまう・最大化は設定でオン／オフできるオプションのボタンです。隠す・終了は、ウィンドウが対応していれば常に表示されます。
-- **キーボード操作** — ポインタの下にあるウィンドウに対してネイティブの操作を実行できます。⌘W で閉じる、⌘M でしまう、⌘F で最大化、⌘H で隠す、⌘Q で終了。すべて再割り当て可能です。
-- **一括操作** — ⌥⌘W ですべて閉じる、⌥⌘M ですべてしまう、⌥⌘H でポインタの下にあるもの以外をすべて隠す。
-- **9 つの言語** — English、简体中文、繁體中文、日本語、Français、Deutsch、Español、Português、Русский。アプリ内で切り替え可能で、即座に反映されます。
-- **ネイティブで控えめ** — Mission Control 自身のキーボード処理を決して奪わないパッシブなオーバーレイです。メニューバーのみで、Dock アイコンはありません。
-- **自動アップデート** — Sparkle による署名済み・公証済みのリリース。ベータチャンネルも選択できます。
-
-## CloseUp との比較
-
-CloseUp は一つのことに専念しています — **ネイティブ**の Mission Control ビュー内で直接ウィンドウを操作すること。同じことを実現する主な代替アプリと比較すると、次のとおりです（2026-07-02 時点で各プロジェクトの公式サイト／リポジトリを基に確認済み。出典はリンク先を参照してください。公式が明記していない項目は推測せず「未記載」としています）：
+## 類似ツール
 
 | | CloseUp | [Mission Control Close](https://missioncontrolclose.com/) | [Open Mission Control](https://github.com/nohackjustnoobb/OpenMissionControl) | [Mission Control Plus](https://www.fadel.io/missioncontrolplus) |
 |---|---|---|---|---|
-| 価格 | 無料 | £5 の買い切り（7 日間の無料トライアル） | 無料 | 有料、価格非公開（10 日間トライアル） |
-| ライセンス | オープンソース（GPL-3.0） | クローズドソース | オープンソース（GPL-3.0） | クローズドソース |
-| ポインタ下のウィンドウへの操作 | 閉じる・しまう・最大化・隠す・終了 | 閉じるのみ | 閉じる・しまう・最大化 | 閉じる・しまう・終了（+開く） |
-| 一括操作 | すべて閉じる・すべてしまう・これ以外を隠す | すべて閉じる | 未記載 | 未記載 |
-| キーボードショートカットの再割り当て | すべての操作で可能 | ショートカットはあるが再割り当て可否は未記載 | 固定（⌘Q/⌘W/⌘M/⌘F） | 固定（⌘W/⌘M/⌘Q/⏎） |
-| 多言語対応 | 9 言語、アプリ内で切り替え | 未記載 | 未記載 | 未記載 |
-| 必要な macOS | 14.0 以降 | 26.0（Tahoe）以降 | 未記載 | 10.13 以降 |
-| 対応 CPU | Apple Silicon と Intel、それぞれ個別に署名してビルド | Apple Silicon のみ | 未記載 | 未記載 |
-| 配布方法 | 直接ダウンロード + Homebrew、公証済み、Sparkle による自動アップデート | 直接ダウンロード、LemonSqueezy 決済 | GitHub + Homebrew（未署名 — 隔離属性を手動で解除する必要あり） | 直接ダウンロード |
+| 価格 | 無料 | £5 | 無料 | 有料 |
+| オープンソース | ○ | × | ○ | × |
+| 操作 | 閉じる、しまう、最大化、隠す、終了 | 閉じる | 閉じる、しまう、最大化 | 閉じる、しまう、終了 |
+| 一括操作 | ○ | すべて閉じる | ? | ? |
+| ショートカットの変更 | ○ | ? | × | × |
+| macOS | 14+ | 26+ | ? | 10.13+ |
 
-[AltTab](https://github.com/lwouis/alt-tab-macos)、[DockDoor](https://github.com/ejbills/DockDoor)、[HyperDock](https://bahoom.com/hyperdock)、[Contexts](https://contexts.co/) など、他の macOS ウィンドウ管理ツールも関連するウィンドウ操作（閉じる・隠す・切り替え）を提供していますが、いずれも独自のスイッチャーや Dock ホバー UI を通じて行うもので、ネイティブの Mission Control ビューではありません。関連はしていますが異なる問題を解決するツールのため、上表には含めていません。
+? = 公式に記載なし。2026 年 7 月に各プロジェクトのサイトで確認。
 
-## 必要環境
-
-- macOS 14.0 以降
-- Apple Silicon（arm64）または Intel（x86_64）— CloseUp はアーキテクチャごとに個別に署名したビルドを提供しています。お使いの Mac に合ったものをダウンロードしてください
-- アクセシビリティ権限（CloseUp はアクセシビリティ API を通じてウィンドウを読み取り、操作します。画面を録画することは一切ありません）
-
-## インストール
-
-[Releases](https://github.com/oomol-lab/CloseUp/releases) からお使いの Mac のチップに合ったものをダウンロードしてください — Apple Silicon は `CloseUp-*-arm64.dmg`、Intel は `CloseUp-*-x86_64.dmg` です。開いて CloseUp を「アプリケーション」フォルダにドラッグします。Homebrew でのインストールも可能です（アーキテクチャは自動判定されます）：
-
-```bash
-brew install --cask oomol-lab/tap/closeup
-```
-
-初回起動時に、「システム設定」→「プライバシーとセキュリティ」→「アクセシビリティ」でアクセシビリティアクセスを許可してください。CloseUp が該当のペインを開いてくれます。
-
-## 使い方
-
-通常どおり Mission Control を開きます（3 本指または 4 本指で上にスワイプするか、Mission Control キーを押します）。任意のウィンドウにポインタを重ねるとコントロールのまとまりが表示されます。または、キーボードを使います。
-
-| 操作 | ショートカット | 対象 |
-|---|---|---|
-| ウィンドウを閉じる | ⌘W | ポインタの下にあるウィンドウ |
-| ウィンドウをしまう | ⌘M | ポインタの下にあるウィンドウ |
-| ウィンドウを最大化 | ⌘F | ポインタの下にあるウィンドウ |
-| アプリを隠す | ⌘H | ポインタの下にあるウィンドウ |
-| アプリを終了 | ⌘Q | ポインタの下にあるウィンドウ |
-| すべてのウィンドウを閉じる | ⌥⌘W | すべてのウィンドウ |
-| すべてのウィンドウをしまう | ⌥⌘M | すべてのウィンドウ |
-| これ以外をすべて隠す | ⌥⌘H | ポインタの下にあるもの以外のすべてのアプリ |
-
-すべてのショートカットは「設定」→「ショートカット」で再割り当てできます。CloseUp のオン／オフは、いつでもメニューバーのアイコンか「設定」→「一般」から切り替えられます。
-
-## 設定
-
-- **一般** — 有効／無効、ログイン時に起動、メニューバーアイコンを隠す、アクセシビリティの状態とワンクリックでの許可、表示するコントロールボタン、アプリ内の言語。
-- **ショートカット** — すべての操作を再割り当て。
-- **アップデート** — 自動チェック（安定版またはベータチャンネル）と手動の「アップデートを確認」。
-- **情報** — バージョン、ライセンス、GitHub リポジトリへのリンク、謝辞。
-
-## ソースからビルドする
+## ソースからビルド
 
 ```bash
 brew install xcodegen
-make build      # デバッグビルド（独立した "CloseUp Dev" 識別子）
-make dev-cert   # 任意: リビルドしてもアクセシビリティの許可が失われないよう、安定したローカル署名 ID を作成
-make test       # ユニットテスト + i18n ガード
-make run        # ビルドして起動
-make dmg        # ドラッグでインストールできる .dmg をパッケージ化
+make build      # Debug ビルド（名前は「CloseUp Dev」）
+make dev-cert   # 任意：再ビルド後もアクセシビリティの許可を保持
+make test
+make run
 ```
 
-Xcode プロジェクトは XcodeGen によって `project.yml` から生成され、リポジトリには含まれていません。アーキテクチャについては [../DESIGN.md](../DESIGN.md) を、リリースプロセスについては [../RUNBOOK.md](../RUNBOOK.md) を参照してください。
+Xcode プロジェクトは `project.yml` から生成されます。設計は [DESIGN.md](../DESIGN.md)、リリース手順は [RUNBOOK.md](../RUNBOOK.md) を参照してください。
 
 ## ライセンス
 
-[GPL-3.0](../../LICENSE)。
-
-## 謝辞
-
-[OpenMissionControl](https://github.com/nohackjustnoobb/OpenMissionControl)、[DockDoor](https://github.com/ejbills/DockDoor)、[alt-tab-macos](https://github.com/lwouis/alt-tab-macos)に感謝します。CloseUp による Mission Control の非公開 API の使い方は、これらのプロジェクトの API の使い方を参考にしています。
+[GPL-3.0](../../LICENSE)。Mission Control の非公開 API の使い方は [OpenMissionControl](https://github.com/nohackjustnoobb/OpenMissionControl)、[DockDoor](https://github.com/ejbills/DockDoor)、[alt-tab-macos](https://github.com/lwouis/alt-tab-macos) を参考にしました。各プロジェクトの作者に感謝します。
