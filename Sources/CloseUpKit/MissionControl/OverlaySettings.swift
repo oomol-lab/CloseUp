@@ -15,6 +15,9 @@ public struct OverlaySettings: Codable, Equatable, Sendable {
     /// Middle-clicking a thumbnail closes its window. Independent of `showClose`
     /// (an input path of its own, like the ⌘W shortcut) and not an overlay button.
     public var middleClickCloses: Bool
+    /// Apps with their own middle-click action, in the order the user added them
+    /// (see `middleClickAction(forBundleID:)`). Empty by default.
+    public var middleClickRules: [MiddleClickRule]
     /// Closing a macOS permission prompt presses its Deny button (see
     /// `PermissionPrompt`). Off by default: it answers a security prompt, so it is
     /// opt-in — which is also the pre-field behavior.
@@ -25,12 +28,14 @@ public struct OverlaySettings: Codable, Equatable, Sendable {
         showMinimize: Bool = true,
         showZoom: Bool = true,
         middleClickCloses: Bool = true,
+        middleClickRules: [MiddleClickRule] = [],
         closesPermissionPrompts: Bool = false
     ) {
         self.showClose = showClose
         self.showMinimize = showMinimize
         self.showZoom = showZoom
         self.middleClickCloses = middleClickCloses
+        self.middleClickRules = middleClickRules
         self.closesPermissionPrompts = closesPermissionPrompts
     }
 
@@ -41,6 +46,9 @@ public struct OverlaySettings: Codable, Equatable, Sendable {
         showMinimize = try c.decodeIfPresent(Bool.self, forKey: .showMinimize) ?? d.showMinimize
         showZoom = try c.decodeIfPresent(Bool.self, forKey: .showZoom) ?? d.showZoom
         middleClickCloses = try c.decodeIfPresent(Bool.self, forKey: .middleClickCloses) ?? d.middleClickCloses
+        // Never throws: a throw here would reset every other setting to its default.
+        middleClickRules = (try? c.decodeIfPresent([LossyDecodable<MiddleClickRule>].self, forKey: .middleClickRules))?
+            .compactMap(\.value) ?? d.middleClickRules
         closesPermissionPrompts = try c.decodeIfPresent(Bool.self, forKey: .closesPermissionPrompts) ?? d.closesPermissionPrompts
     }
 

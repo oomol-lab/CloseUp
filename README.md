@@ -65,8 +65,9 @@ in Settings.
 
 ## Settings
 
-Choose which buttons appear, change shortcuts, turn off middle-click, switch
-the language, or join the beta update channel.
+Choose which buttons appear, change shortcuts, turn off middle-click or pick a
+different middle-click action for specific apps, switch the language, or join
+the beta update channel.
 
 <p align="center">
   <picture>

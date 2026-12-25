@@ -3,8 +3,9 @@ import ApplicationServices
 /// A control CloseUp can perform on a window shown in Mission Control. The order
 /// of `allCases` is the left-to-right order buttons appear in the overlay
 /// cluster (close first — the primary action — mirroring the macOS title-bar
-/// traffic-light order, then hide/quit).
-public enum WindowAction: String, CaseIterable, Sendable {
+/// traffic-light order, then hide/quit). The raw values are persisted in
+/// `MiddleClickRule`, so renaming a case drops users' saved rules.
+public enum WindowAction: String, CaseIterable, Codable, Sendable {
     case close
     case minimize
     case zoom

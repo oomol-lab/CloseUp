@@ -20,19 +20,22 @@ public struct WindowCapabilities: Equatable, Sendable {
     /// in the app's AX window list. Yields an empty overlay.
     public static let none = WindowCapabilities(canClose: false, canMinimize: false, canZoom: false)
 
-    /// Of `requested` (the settings-enabled actions, already in left-to-right
-    /// display order), the subset this window actually supports. close/minimize/
-    /// zoom each require their AX title-bar button to exist; hide/quit are
-    /// app-level (no window button) so they pass through unchanged.
-    public func supported(from requested: [WindowAction]) -> [WindowAction] {
-        requested.filter { action in
-            switch action {
-            case .close: canClose
-            case .minimize: canMinimize
-            case .zoom: canZoom
-            case .hide, .quit: true
-            }
+    /// Whether this window supports `action`. close/minimize/zoom each require
+    /// their AX title-bar button to exist; hide/quit are app-level (no window
+    /// button) so every window supports them.
+    public func supports(_ action: WindowAction) -> Bool {
+        switch action {
+        case .close: canClose
+        case .minimize: canMinimize
+        case .zoom: canZoom
+        case .hide, .quit: true
         }
+    }
+
+    /// Of `requested` (the settings-enabled actions, already in left-to-right
+    /// display order), the subset this window actually supports.
+    public func supported(from requested: [WindowAction]) -> [WindowAction] {
+        requested.filter(supports)
     }
 }
 

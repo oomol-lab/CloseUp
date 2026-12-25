@@ -523,8 +523,10 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   ⌘W), `mcSurfacePresent`, `layoutSettled`, no pass-through dismiss in flight
   (`suppressOverlayReshow`), the thumbnail still where a LIVE enumeration at the
   event finds it (`MiddleClickPolicy.framesCurrent`), and the window has a CACHED
-  `canClose`. **`layoutSettled` alone is NOT a sufficient freshness gate for a
-  destructive click:** `windows` is refreshed by the ~100 ms poll and the flag only
+  `canClose`. (An app with its own rule replaces the setting and `canClose` with its
+  action and that action's requirement; every other gate stays. See the per-app
+  rules bullet, #20, under the design decisions.) **`layoutSettled` alone is NOT a
+  sufficient freshness gate for a destructive click:** `windows` is refreshed by the ~100 ms poll and the flag only
   flips once a refresh SEES the frames move, so for up to a tick after a re-tile
   begins (most reliably right after a close on ≤26) the layout reads settled while
   the cached frames are the old ones — a quick second click would close whatever
@@ -557,7 +559,8 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   into "switch to that window and leave MC" — the worst outcome for back-to-back
   closing — and is swallowed whole instead; while the layout is unsettled the
   cached window list cannot say what is under the point, so the whole screen is
-  blocked. With the setting OFF nothing is blocked and middle-click is fully native
+  blocked. With the setting OFF and no per-app rules nothing is blocked and
+  middle-click is fully native
   (selects). At rest, empty space is left to MC. A dropped click costs a second
   click, a wrong target costs a window (on macOS ≤26 a close re-tiles the remaining
   thumbnails under a parked cursor, so the settle gate is what stops a fast second
@@ -652,6 +655,30 @@ conventional behaviour; each is intentional and load-bearing.
   the top-left corner" could press another app's back or sidebar button. Adapting
   a new app is one line in that set — but only after verifying its AX layout AND
   all three presses on a real install. Unlisted apps pay zero extra AX reads.
+- **Per-app middle-click actions (#20): a rule WINS over the "Middle-click to
+  close" toggle in both directions, and lives in a sheet, not a tab.**
+  `OverlaySettings.middleClickRules` (bundle id + `WindowAction`) is resolved by
+  `middleClickAction(forBundleID:)` (CloseUpKit, tested): the app's rule if it has
+  one, else close if the toggle is on, else nothing (native select). So toggle OFF +
+  rules means "middle-click only for the listed apps"; do NOT make the rules inert
+  there. While any rule exists the middle button is CloseUp's
+  (`interceptsMiddleClick`), so clicks on a moving layout are blocked even with the
+  toggle off; with no rules nothing changes and no bundle id is ever looked up. A
+  ruled action passes every gate a close does. minimize/zoom need their own button
+  KNOWN in the capability cache and a missing one is `.blocked`, never downgraded to
+  a close; hide/quit act on the app (certain from the pid), so like ⌘H/⌘Q they need
+  no button, which is what makes them work on a window without a title bar. A
+  traffic-light hit still does what that light does, not the rule. Rules are decoded
+  one by one (`LossyDecodable`): a throw would make `loadOverlaySettings` reset EVERY
+  setting, so an action only a newer build knows drops alone. The persisted action
+  names are `WindowAction` raw values, so never rename a case. The picker omits Quit
+  for Finder and CloseUp because `canQuit` refuses it. The sheet keeps the feature
+  out of sight for everyone else; a fifth Settings tab is not an option anyway (on
+  macOS 27 the Russian tab bar already collapses into its overflow button with four).
+  Verified on 27.0 (26A428) with throwaway apps: all five actions, toggle off, press
+  on A and release on B, side button, red light on a ruled app. Do not assume 27
+  never re-tiles after an action: with 12 windows on screen the remaining thumbnails
+  moved after a minimize, with 5 they stayed put for close/minimize/hide/quit.
 - **Closing the macOS permission prompt = pressing its Deny button: OPT-IN, ONE
   process, two agreeing signals (#18).** The Accessibility prompt
   (`com.apple.accessibility.universalAccessAuthWarn`, `.accessory`, layer 0, a real

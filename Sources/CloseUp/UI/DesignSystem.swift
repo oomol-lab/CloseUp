@@ -37,6 +37,8 @@ enum DS {
     enum Size {
         /// 128 — app icon on the About screen.
         static let aboutIcon: CGFloat = 128
+        /// 20 — app icon in a settings list row.
+        static let rowIcon: CGFloat = 20
     }
 
     // MARK: - Window & sheet sizes
@@ -50,6 +52,8 @@ enum DS {
         static let settingsHeight: CGFloat = 460
         static let acknowledgementsWidth: CGFloat = 360
         static let acknowledgementsHeight: CGFloat = 320
+        static let middleClickRulesWidth: CGFloat = 460
+        static let middleClickRulesHeight: CGFloat = 360
     }
 
     // MARK: - Color (semantic; adapts to light/dark automatically)

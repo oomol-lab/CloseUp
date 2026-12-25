@@ -484,12 +484,9 @@ public final class AccessibilityWindowActionPerformer: WindowActionPerforming {
             NSRunningApplication(processIdentifier: window.ownerPID)?.hide()
         case .quit:
             guard let app = NSRunningApplication(processIdentifier: window.ownerPID) else { return }
-            // Never terminate Finder — it owns the desktop and re-launches anyway,
-            // so quitting it is pointless and disruptive. Also never quit CloseUp
-            // itself (its own Settings window is actionable for close/minimize, but
-            // ⌘Q must not kill the app from inside Mission Control).
-            if app.bundleIdentifier == "com.apple.finder" { return }
-            if app.bundleIdentifier == Bundle.main.bundleIdentifier { return }
+            guard WindowAction.canQuit(
+                bundleID: app.bundleIdentifier, ownBundleID: Bundle.main.bundleIdentifier
+            ) else { return }
             app.terminate()
         }
     }

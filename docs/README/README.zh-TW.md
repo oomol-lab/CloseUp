@@ -55,7 +55,7 @@ brew install --cask oomol-lab/tap/closeup
 
 ## 設定
 
-可以選擇顯示哪些按鈕、修改快速鍵、開關中鍵關閉功能、切換語言，或加入 Beta 更新通道。
+可以選擇顯示哪些按鈕、修改快速鍵、開關中鍵關閉功能、為特定 App 設定不同的中鍵操作、切換語言，或加入 Beta 更新通道。
 
 <p align="center">
   <picture>

@@ -51,6 +51,7 @@ struct OverlaySettingsTests {
         #expect(s.showZoom)          // omitted → default true
         #expect(s.middleClickCloses) // omitted (pre-middle-click build) → default true
         #expect(!s.closesPermissionPrompts) // omitted → default false (opt-in)
+        #expect(s.middleClickRules.isEmpty) // omitted → no per-app rules
     }
 
     @Test("round-trips through Codable")
