@@ -68,12 +68,36 @@ struct PermissionPromptTests {
         #expect(PermissionPrompt.denyButton(children: children, defaultButton: 5) == nil)
     }
 
+    private let promptID = "com.apple.accessibility.universalAccessAuthWarn"
+    private let promptPath = "/System/Library/PrivateFrameworks/UniversalAccess.framework/Versions/A/Resources/universalAccessAuthWarn.app/Contents/MacOS/universalAccessAuthWarn"
+
     @Test("applies only to the system prompt's process, and only when the setting is on")
     func gate() {
-        let prompt = "com.apple.accessibility.universalAccessAuthWarn"
-        #expect(PermissionPrompt.applies(to: prompt, enabled: true))
-        #expect(!PermissionPrompt.applies(to: prompt, enabled: false))
-        #expect(!PermissionPrompt.applies(to: "com.example.other", enabled: true))
-        #expect(!PermissionPrompt.applies(to: nil, enabled: true))
+        #expect(PermissionPrompt.applies(to: promptID, executablePath: promptPath, enabled: true))
+        #expect(!PermissionPrompt.applies(to: promptID, executablePath: promptPath, enabled: false))
+        #expect(!PermissionPrompt.applies(to: "com.example.other", executablePath: promptPath, enabled: true))
+        #expect(!PermissionPrompt.applies(to: nil, executablePath: promptPath, enabled: true))
+    }
+
+    @Test("an app that merely claims the prompt's bundle id is not the prompt", arguments: [
+        "/Applications/Fake.app/Contents/MacOS/universalAccessAuthWarn",
+        // The writable data volume is also mounted under /System.
+        "/System/Volumes/Data/Applications/Fake.app/Contents/MacOS/universalAccessAuthWarn",
+        "/tmp/System/Library/universalAccessAuthWarn",
+        nil, // process gone or unreadable
+    ])
+    func forgedBundleID(path: String?) {
+        #expect(!PermissionPrompt.applies(to: promptID, executablePath: path, enabled: true))
+    }
+
+    @Test("the executable path is looked up only once the setting and bundle id match")
+    func pathLookupIsLast() {
+        var lookups = 0
+        func path() -> String? { lookups += 1; return promptPath }
+        _ = PermissionPrompt.applies(to: promptID, executablePath: path(), enabled: false)
+        _ = PermissionPrompt.applies(to: "com.example.other", executablePath: path(), enabled: true)
+        #expect(lookups == 0)
+        #expect(PermissionPrompt.applies(to: promptID, executablePath: path(), enabled: true))
+        #expect(lookups == 1)
     }
 }

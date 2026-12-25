@@ -270,7 +270,9 @@ private extension AXUIElement {
     /// the setting off, with ZERO AX reads. A failed read is `.failed`, as in
     /// `selfDrawnTrafficLights`.
     func permissionPromptDenyButton(bundleID: String?, enabled: Bool) -> AXRead<AXUIElement> {
-        guard PermissionPrompt.applies(to: bundleID, enabled: enabled) else { return .absent }
+        guard PermissionPrompt.applies(to: bundleID, executablePath: ownerExecutablePath(), enabled: enabled) else {
+            return .absent
+        }
         let defaultButton: AXUIElement
         switch readButton(kAXDefaultButtonAttribute) {
         case .value(let element): defaultButton = element
@@ -285,6 +287,14 @@ private extension AXUIElement {
         case .absent: return .absent
         case .failed: return .failed
         }
+    }
+
+    /// The executable of the process that owns this element, from the kernel (no
+    /// AX messaging, so it cannot block on the app).
+    func ownerExecutablePath() -> String? {
+        var pid = pid_t(0)
+        guard AXUIElementGetPid(self, &pid) == .success else { return nil }
+        return SystemProcessPIDCache.liveExecutablePath(pid)
     }
 
     /// This window element's direct children with each one's role and, for buttons,

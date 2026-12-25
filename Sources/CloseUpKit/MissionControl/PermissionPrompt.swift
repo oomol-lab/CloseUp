@@ -25,10 +25,20 @@ public enum PermissionPrompt {
     /// live prompt. The same window serves the process's other access types.
     public static let bundleID = "com.apple.accessibility.universalAccessAuthWarn"
 
-    /// Whether to look for a Deny button at all. Callers check this first so
-    /// every other app — and the setting being off — costs zero extra AX reads.
-    public static func applies(to bundleID: String?, enabled: Bool) -> Bool {
-        enabled && bundleID == Self.bundleID
+    /// Where the prompt's executable must live. Any app can claim the bundle id in
+    /// its Info.plist, but not run from here: the folder is on the sealed system
+    /// volume. (Not just "/System/" — the writable data volume is mounted at
+    /// /System/Volumes/Data.)
+    static let systemRoot = "/System/Library/"
+
+    /// Whether to look for a Deny button at all: the setting is on and the process
+    /// really is the system's prompt. Callers check this first so every other app
+    /// — and the setting being off — costs zero extra AX reads. `executablePath`
+    /// is the kernel's path for the owning pid, read only when the rest matches.
+    public static func applies(
+        to bundleID: String?, executablePath: @autoclosure () -> String?, enabled: Bool
+    ) -> Bool {
+        enabled && bundleID == Self.bundleID && executablePath()?.hasPrefix(systemRoot) == true
     }
 
     /// The index of the Deny button among the prompt's direct AX children, or
