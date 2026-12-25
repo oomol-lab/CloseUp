@@ -3,6 +3,18 @@
     <channel>
         <title>CloseUp</title>
         <item>
+            <title>1.0.7</title>
+            <pubDate>Fri, 25 Dec 2026 08:00:02 +0000</pubDate>
+            <sparkle:version>20261225075816</sparkle:version>
+            <sparkle:shortVersionString>1.0.7</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.7
+
+- feat(overlay): add opt-in closing of macOS permission prompts (#19)
+]]></description>
+            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.7/CloseUp-1.0.7-x86_64.zip" length="2274610" type="application/octet-stream" sparkle:edSignature="VNXDoLKqZ941zuFeQwYETqDS/JvbOB/jy+StAyrsF1fWXVPKO03rS2KDfnWb7oMdkn5+KOqQldFprLrN1n/bAw=="/>
+        </item>
+        <item>
             <title>1.0.6</title>
             <pubDate>Fri, 25 Dec 2026 03:44:49 +0000</pubDate>
             <sparkle:version>20261225034305</sparkle:version>
@@ -39,18 +51,6 @@
 - fix(overlay): support windows with self-drawn traffic lights (#15)
 ]]></description>
             <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.5/CloseUp-1.0.5-x86_64.zip" length="2263834" type="application/octet-stream" sparkle:edSignature="VlPHNLPLPQqd66Eq5v+cuEh9BTj2xqShvF+t0urOvQP7iXcgYfzdYcSgnz6xUxpAZsKT45MQ1C+c+w+JQlrRCw=="/>
-        </item>
-        <item>
-            <title>1.0.4</title>
-            <pubDate>Thu, 19 Nov 2026 08:04:03 +0000</pubDate>
-            <sparkle:version>20261119080217</sparkle:version>
-            <sparkle:shortVersionString>1.0.4</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.4
-
-- feat(overlay): close a window by middle-clicking its thumbnail (#11)
-]]></description>
-            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.4/CloseUp-1.0.4-x86_64.zip" length="2255261" type="application/octet-stream" sparkle:edSignature="o4IpyKvhPKWFLIEVDd1WRxEn8ETED53U/uOQDVBXkO2bBijB165mKUFL62HaURTqjf4CP6FXLzc1dWgAJdUvAQ=="/>
         </item>
     </channel>
 </rss>
