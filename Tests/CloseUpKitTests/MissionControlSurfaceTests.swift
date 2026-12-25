@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 
 @testable import CloseUpKit
@@ -25,7 +26,19 @@ struct MissionControlSurfaceTests {
         ]
     }
 
+    private func window(pid: pid_t, layer: Int, origin: CGPoint = .zero, size: CGSize) -> [String: Any] {
+        [
+            kCGWindowOwnerPID as String: pid,
+            kCGWindowLayer as String: layer,
+            kCGWindowBounds as String: CGRect(origin: origin, size: size).dictionaryRepresentation as NSDictionary,
+        ]
+    }
+
     private let windowManagerPID: pid_t = 983
+    /// A built-in display plus one to its left.
+    private let displays = [
+        CGRect(x: 0, y: 0, width: 1470, height: 956), CGRect(x: -1920, y: 0, width: 1920, height: 1080),
+    ]
 
     @Test("exposeSurfacePresent (macOS ≤26 shape): true only for a Dock-owned layer-18 window")
     func exposeSurfaceDock() {
@@ -34,20 +47,20 @@ struct MissionControlSurfaceTests {
             window(pid: dockPID, layer: MissionControlSurface.exposeLayer), // the surface
         ]
         #expect(MissionControlSurface.exposeSurfacePresent(
-            in: withSurface, dockPID: dockPID, windowManagerPID: windowManagerPID))
+            in: withSurface, dockPID: dockPID, windowManagerPID: windowManagerPID, displays: displays))
 
         // A layer-18 window owned by something OTHER than the Dock doesn't count.
         let foreignLayer18 = [window(pid: 99, layer: MissionControlSurface.exposeLayer)]
         #expect(!MissionControlSurface.exposeSurfacePresent(
-            in: foreignLayer18, dockPID: dockPID, windowManagerPID: windowManagerPID))
+            in: foreignLayer18, dockPID: dockPID, windowManagerPID: windowManagerPID, displays: displays))
 
         // The Dock at a different layer (MC closed) doesn't count.
         let dockOtherLayer = [window(pid: dockPID, layer: 0)]
         #expect(!MissionControlSurface.exposeSurfacePresent(
-            in: dockOtherLayer, dockPID: dockPID, windowManagerPID: windowManagerPID))
+            in: dockOtherLayer, dockPID: dockPID, windowManagerPID: windowManagerPID, displays: displays))
 
         #expect(!MissionControlSurface.exposeSurfacePresent(
-            in: [], dockPID: dockPID, windowManagerPID: windowManagerPID))
+            in: [], dockPID: dockPID, windowManagerPID: windowManagerPID, displays: displays))
     }
 
     @Test("exposeSurfacePresent (macOS 27 shape): true for a WindowManager-owned layer-19 window")
@@ -56,17 +69,17 @@ struct MissionControlSurfaceTests {
         // at 19 (the surface) plus its MC auxiliaries — 19 alone must open.
         let goldenGate = [
             window(pid: dockPID, layer: 20),
-            window(pid: windowManagerPID, layer: MissionControlSurface.windowManagerExposeLayer),
+            window(pid: windowManagerPID, layer: MissionControlSurface.windowManagerExposeLayer, size: displays[0].size),
             window(pid: windowManagerPID, layer: 14),
             window(pid: windowManagerPID, layer: 0),
         ]
         #expect(MissionControlSurface.exposeSurfacePresent(
-            in: goldenGate, dockPID: dockPID, windowManagerPID: windowManagerPID))
+            in: goldenGate, dockPID: dockPID, windowManagerPID: windowManagerPID, displays: displays))
 
         // WindowManager idle (MC closed) owns no layer-19 window → no session.
         let idle = [window(pid: dockPID, layer: 20), window(pid: windowManagerPID, layer: 0)]
         #expect(!MissionControlSurface.exposeSurfacePresent(
-            in: idle, dockPID: dockPID, windowManagerPID: windowManagerPID))
+            in: idle, dockPID: dockPID, windowManagerPID: windowManagerPID, displays: displays))
 
         // The generations don't cross-match: Dock@19 / WindowManager@18 are not surfaces.
         let crossed = [
@@ -74,19 +87,38 @@ struct MissionControlSurfaceTests {
             window(pid: windowManagerPID, layer: MissionControlSurface.exposeLayer),
         ]
         #expect(!MissionControlSurface.exposeSurfacePresent(
-            in: crossed, dockPID: dockPID, windowManagerPID: windowManagerPID))
+            in: crossed, dockPID: dockPID, windowManagerPID: windowManagerPID, displays: displays))
+    }
+
+    @Test("Stage Manager's strip thumbnails share the surface's owner and layer but never open a session")
+    func stageManagerStrip() {
+        let layer = MissionControlSurface.windowManagerExposeLayer
+        // Sizes measured on 26B131 with Mission Control closed.
+        let strip = [CGSize(width: 66, height: 82), CGSize(width: 199, height: 164)].map {
+            window(pid: windowManagerPID, layer: layer, origin: CGPoint(x: 10, y: 300), size: $0)
+        }
+        #expect(!MissionControlSurface.exposeSurfacePresent(
+            in: strip, dockPID: dockPID, windowManagerPID: windowManagerPID, displays: displays))
+
+        // Mission Control on top of the strip still opens, on any display.
+        for display in displays {
+            let surface = window(pid: windowManagerPID, layer: layer, origin: display.origin, size: display.size)
+            #expect(MissionControlSurface.exposeSurfacePresent(
+                in: strip + [surface], dockPID: dockPID, windowManagerPID: windowManagerPID, displays: displays))
+        }
     }
 
     @Test("either pid may be absent — the other signal still opens, and no pids means no session")
     func exposeSurfaceMissingPIDs() {
         let dockSurface = [window(pid: dockPID, layer: MissionControlSurface.exposeLayer)]
-        let wmSurface = [window(pid: windowManagerPID, layer: MissionControlSurface.windowManagerExposeLayer)]
+        let wmSurface = [window(
+            pid: windowManagerPID, layer: MissionControlSurface.windowManagerExposeLayer, size: displays[0].size)]
         #expect(MissionControlSurface.exposeSurfacePresent(
-            in: dockSurface, dockPID: dockPID, windowManagerPID: nil))
+            in: dockSurface, dockPID: dockPID, windowManagerPID: nil, displays: displays))
         #expect(MissionControlSurface.exposeSurfacePresent(
-            in: wmSurface, dockPID: nil, windowManagerPID: windowManagerPID))
+            in: wmSurface, dockPID: nil, windowManagerPID: windowManagerPID, displays: displays))
         #expect(!MissionControlSurface.exposeSurfacePresent(
-            in: dockSurface + wmSurface, dockPID: nil, windowManagerPID: nil))
+            in: dockSurface + wmSurface, dockPID: nil, windowManagerPID: nil, displays: displays))
     }
 
     @Test("layerDiagnostic summarizes non-zero layers, layer-descending, keeping the largest size per group")
