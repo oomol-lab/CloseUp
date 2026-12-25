@@ -627,9 +627,11 @@ conventional behaviour; each is intentional and load-bearing.
   display is asleep (nobody is looking; worst case an open is noticed 1 s late). The
   display state is read with `CGDisplayIsAsleep` on every tick, never from a
   sleep/wake notification: a missed wake would leave the overlay dead until
-  relaunch. The 120 ms trusted cadence is a deliberate responsiveness-over-power
-  trade; measured cost with the pid cache (above) is ~0.8-1.1 % CPU (Debug build,
-  macOS 27), nearly all of it `CGWindowList`.
+  relaunch. A session opened by the AX notification restarts the poll, so a slow
+  idle sleep already in progress cannot delay noticing the close (in-MC shortcuts
+  would stay swallowed meanwhile). The 120 ms trusted cadence is a deliberate
+  responsiveness-over-power trade; measured cost with the pid cache (above) is
+  ~0.8-1.1 % CPU (Debug build, macOS 27), nearly all of it `CGWindowList`.
 - **Permission + login live in Settings, and the menu stays minimal.**
   Accessibility status and launch-at-login are surfaced only in Settings → General
   (a status badge + the "Open Accessibility Settings…" button; launch-at-login and

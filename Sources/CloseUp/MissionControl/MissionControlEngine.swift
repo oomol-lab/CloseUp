@@ -344,6 +344,10 @@ final class MissionControlEngine {
         // an actual Space change additionally re-syncs via `handleActiveSpaceChange`.
         guard !sessionActive else { return }
         beginSession()
+        // The poll may be mid-way through a slow idle sleep (display just woke), and
+        // until it samples again `mcSurfacePresent` stays true, so a shortcut pressed
+        // after a quick close would still be swallowed. Restart it at session cadence.
+        startLifecyclePoll()
     }
 
     // MARK: - Session
