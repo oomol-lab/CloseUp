@@ -652,6 +652,31 @@ conventional behaviour; each is intentional and load-bearing.
   the top-left corner" could press another app's back or sidebar button. Adapting
   a new app is one line in that set — but only after verifying its AX layout AND
   all three presses on a real install. Unlisted apps pay zero extra AX reads.
+- **Closing the macOS permission prompt = pressing its Deny button: OPT-IN, ONE
+  process, two agreeing signals (#18).** The Accessibility prompt
+  (`com.apple.accessibility.universalAccessAuthWarn`, `.accessory`, layer 0, a real
+  MC thumbnail) is a `.titled`-only window: no `kAXCloseButton`, so by default it
+  has no lights and middle-click blocks, by design. With
+  `OverlaySettings.closesPermissionPrompts` on (**default OFF** — it answers a
+  security prompt, so the user must ask for it), `PermissionPrompt` (CloseUpKit,
+  tested) lets its Deny button stand in for close — the red light, middle-click, ⌘W
+  and ⌥⌘W all go through the same two choke points (`resolve` and `press` in
+  `AXWindow.swift`). Verified on 27.0 (26A428): Deny is the window's
+  `AXDefaultButton`, `AXPress` on it works on the live prompt, and its handler only
+  orders the prompt out and shows the next queued one. The process is identified by
+  bundle id AND an executable under `/System/Library/` (`proc_pidpath`): any app can
+  claim the bundle id in its Info.plist. Do NOT generalize this to "no
+  close button → press the default button" (another dialog's default can be Allow /
+  Delete / Replace), do NOT match the button by title (localized) or `AXIdentifier`
+  (nib-generated), and do NOT drop the layout check: the default button must also be
+  the rightmost of exactly three buttons in one row, so an OS release that
+  rearranges the prompt loses the light instead of getting a wrong press (macOS ≤26
+  is NOT verified). To reproduce the prompt, `open` a throwaway `.app` in
+  `~/Applications` that calls `AXIsProcessTrustedWithOptions` with the prompt option
+  (a binary run from a terminal inherits that terminal's grant and shows nothing),
+  then `tccutil reset Accessibility <its bundle id>` BEFORE deleting it. Not a temp
+  directory: `tccutil` fails there with "No such bundle identifier", even after
+  `lsregister -f`.
 - **Re-opening the app OPENS SETTINGS — it must NEVER reset the hide-icon flag.**
   When the menu-bar icon is hidden, the status item is the only route to
   Settings/Quit, so a user who re-invokes the app (Finder/Spotlight/`open` of the

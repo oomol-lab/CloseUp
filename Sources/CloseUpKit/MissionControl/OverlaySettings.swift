@@ -15,17 +15,23 @@ public struct OverlaySettings: Codable, Equatable, Sendable {
     /// Middle-clicking a thumbnail closes its window. Independent of `showClose`
     /// (an input path of its own, like the ⌘W shortcut) and not an overlay button.
     public var middleClickCloses: Bool
+    /// Closing a macOS permission prompt presses its Deny button (see
+    /// `PermissionPrompt`). Off by default: it answers a security prompt, so it is
+    /// opt-in — which is also the pre-field behavior.
+    public var closesPermissionPrompts: Bool
 
     public init(
         showClose: Bool = true,
         showMinimize: Bool = true,
         showZoom: Bool = true,
-        middleClickCloses: Bool = true
+        middleClickCloses: Bool = true,
+        closesPermissionPrompts: Bool = false
     ) {
         self.showClose = showClose
         self.showMinimize = showMinimize
         self.showZoom = showZoom
         self.middleClickCloses = middleClickCloses
+        self.closesPermissionPrompts = closesPermissionPrompts
     }
 
     public init(from decoder: any Decoder) throws {
@@ -35,6 +41,7 @@ public struct OverlaySettings: Codable, Equatable, Sendable {
         showMinimize = try c.decodeIfPresent(Bool.self, forKey: .showMinimize) ?? d.showMinimize
         showZoom = try c.decodeIfPresent(Bool.self, forKey: .showZoom) ?? d.showZoom
         middleClickCloses = try c.decodeIfPresent(Bool.self, forKey: .middleClickCloses) ?? d.middleClickCloses
+        closesPermissionPrompts = try c.decodeIfPresent(Bool.self, forKey: .closesPermissionPrompts) ?? d.closesPermissionPrompts
     }
 
     /// Whether a given action's button is enabled. Hide/quit are keyboard-only

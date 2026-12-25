@@ -187,11 +187,16 @@ private extension AXUIElement {
 
     /// Press this window's button for `action`: the native title-bar button, or —
     /// for an app with a self-drawn title bar (`SelfDrawnTitleBar`) — its
-    /// self-drawn one (`AXPress` on the element, not a synthetic click).
-    /// `bundleID` is the owning app's.
-    func press(_ action: WindowAction, bundleID: String?) -> Bool {
+    /// self-drawn one, or — closing a permission prompt with the setting on
+    /// (`PermissionPrompt`) — its Deny button. Always `AXPress` on the element,
+    /// not a synthetic click. `bundleID` is the owning app's.
+    func press(_ action: WindowAction, bundleID: String?, closesPermissionPrompts: Bool) -> Bool {
         guard let attribute = action.axButtonAttribute else { return false }
         if pressButton(attribute) { return true }
+        if action == .close,
+           case .value(let deny) = permissionPromptDenyButton(bundleID: bundleID, enabled: closesPermissionPrompts) {
+            return AXUIElementPerformAction(deny, kAXPressAction as CFString) == .success
+        }
         guard case .value(let lights) = selfDrawnTrafficLights(bundleID: bundleID),
               let control = lights[action] else { return false }
         return AXUIElementPerformAction(control, kAXPressAction as CFString) == .success
@@ -244,6 +249,58 @@ private extension AXUIElement {
         case .failed: return .failed
         }
         let children: [AXUIElement]
+        let controls: [SelfDrawnTitleBar.Control]
+        switch readControls() {
+        case .value(let scan): (children, controls) = scan
+        case .absent: return .absent
+        case .failed: return .failed
+        }
+        guard let lights = SelfDrawnTitleBar.trafficLights(windowFrame: windowFrame, children: controls) else {
+            return .absent
+        }
+        return .value([
+            .close: children[lights.close],
+            .minimize: children[lights.minimize],
+            .zoom: children[lights.zoom],
+        ])
+    }
+
+    /// The Deny button of this window element when it is a macOS permission prompt
+    /// and the setting is on (issue #18); `.absent` for every other app, and with
+    /// the setting off, with ZERO AX reads. A failed read is `.failed`, as in
+    /// `selfDrawnTrafficLights`.
+    func permissionPromptDenyButton(bundleID: String?, enabled: Bool) -> AXRead<AXUIElement> {
+        guard PermissionPrompt.applies(to: bundleID, executablePath: ownerExecutablePath(), enabled: enabled) else {
+            return .absent
+        }
+        let defaultButton: AXUIElement
+        switch readButton(kAXDefaultButtonAttribute) {
+        case .value(let element): defaultButton = element
+        case .absent: return .absent
+        case .failed: return .failed
+        }
+        switch readControls() {
+        case .value(let (children, controls)):
+            let index = children.firstIndex { CFEqual($0, defaultButton) }
+            guard let deny = PermissionPrompt.denyButton(children: controls, defaultButton: index) else { return .absent }
+            return .value(children[deny])
+        case .absent: return .absent
+        case .failed: return .failed
+        }
+    }
+
+    /// The executable of the process that owns this element, from the kernel (no
+    /// AX messaging, so it cannot block on the app).
+    func ownerExecutablePath() -> String? {
+        var pid = pid_t(0)
+        guard AXUIElementGetPid(self, &pid) == .success else { return nil }
+        return SystemProcessPIDCache.liveExecutablePath(pid)
+    }
+
+    /// This window element's direct children with each one's role and, for buttons,
+    /// frame — the input of the pure layout rules. Any failed read is `.failed`.
+    func readControls() -> AXRead<([AXUIElement], [SelfDrawnTitleBar.Control])> {
+        let children: [AXUIElement]
         switch read(kAXChildrenAttribute, as: [AXUIElement].self) {
         case .value(let elements): children = elements
         case .absent: return .absent
@@ -257,10 +314,10 @@ private extension AXUIElement {
             case .absent: role = ""
             case .failed: return .failed
             }
-            // Only a button can be a dot: skip the frame read for every other
-            // child, so the scan stays cheap (it can run on the hover path) and
-            // an unrelated child that cannot report its frame never poisons an
-            // otherwise valid set of dots into `.failed`.
+            // Only buttons matter to the layout rules: skip the frame read for
+            // every other child, so the scan stays cheap (it can run on the hover
+            // path) and an unrelated child that cannot report its frame never
+            // poisons an otherwise valid layout into `.failed`.
             guard role == kAXButtonRole as String else {
                 controls.append(.init(role: role, frame: .null))
                 continue
@@ -273,14 +330,7 @@ private extension AXUIElement {
             }
             controls.append(.init(role: role, frame: frame))
         }
-        guard let lights = SelfDrawnTitleBar.trafficLights(windowFrame: windowFrame, children: controls) else {
-            return .absent
-        }
-        return .value([
-            .close: children[lights.close],
-            .minimize: children[lights.minimize],
-            .zoom: children[lights.zoom],
-        ])
+        return .value((children, controls))
     }
 }
 
@@ -294,8 +344,8 @@ private extension AXUIElement {
 public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
     public init() {}
 
-    public func resolution(for window: WindowInfo) -> CapabilityResolution {
-        Self.resolutions(for: [window])[window.windowID] ?? .indeterminate
+    public func resolution(for window: WindowInfo, closesPermissionPrompts: Bool) -> CapabilityResolution {
+        Self.resolutions(for: [window], closesPermissionPrompts: closesPermissionPrompts)[window.windowID] ?? .indeterminate
     }
 
     /// Resolve a whole window set in one pass, grouped per owning app so each
@@ -305,18 +355,22 @@ public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
     /// (AX messaging is plain C IPC; alt-tab and DockDoor run the same reads on
     /// background queues at scale), so the first-touch per-app connection cost
     /// (~25–45 ms measured) never lands on the hover path.
-    public nonisolated static func resolutions(for windows: [WindowInfo]) -> [CGWindowID: CapabilityResolution] {
+    public nonisolated static func resolutions(
+        for windows: [WindowInfo], closesPermissionPrompts: Bool
+    ) -> [CGWindowID: CapabilityResolution] {
         guard AXIsProcessTrusted() else {
             return Dictionary(windows.map { ($0.windowID, CapabilityResolution.unavailable) }, uniquingKeysWith: { first, _ in first })
         }
         var out: [CGWindowID: CapabilityResolution] = [:]
         for (pid, group) in Dictionary(grouping: windows, by: \.ownerPID) {
-            out.merge(resolveGroup(pid: pid, windows: group)) { first, _ in first }
+            out.merge(resolveGroup(pid: pid, windows: group, closesPermissionPrompts: closesPermissionPrompts)) { first, _ in first }
         }
         return out
     }
 
-    private nonisolated static func resolveGroup(pid: pid_t, windows: [WindowInfo]) -> [CGWindowID: CapabilityResolution] {
+    private nonisolated static func resolveGroup(
+        pid: pid_t, windows: [WindowInfo], closesPermissionPrompts: Bool
+    ) -> [CGWindowID: CapabilityResolution] {
         let clock = ContinuousClock()
         let start = clock.now
         let app = AXUIElementCreateApplication(pid)
@@ -335,7 +389,7 @@ public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
                     : .resolved(WindowCapabilities.none)
                 continue
             }
-            out[window.windowID] = resolve(element, bundleID: bundleID)
+            out[window.windowID] = resolve(element, bundleID: bundleID, closesPermissionPrompts: closesPermissionPrompts)
         }
         let end = clock.now
         let owner = windows.first?.ownerName ?? "?"
@@ -346,7 +400,9 @@ public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
     /// Resolve one matched window element: full-screen gate first, then the
     /// three button probes. Any failed read short-circuits to `.indeterminate`
     /// (never guess a busy app's buttons — and never pay more than one timeout).
-    private nonisolated static func resolve(_ element: AXUIElement, bundleID: String?) -> CapabilityResolution {
+    private nonisolated static func resolve(
+        _ element: AXUIElement, bundleID: String?, closesPermissionPrompts: Bool
+    ) -> CapabilityResolution {
         // A native full-screen window lives in its own Space; in Mission Control
         // its thumbnail sits in the top Spaces strip where the straddling cluster
         // anchors off-screen (the "wrong position" bug), and traffic-light
@@ -381,6 +437,15 @@ public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
             case .failed: return .indeterminate
             }
         }
+        // A macOS permission prompt (issue #18) has no close button at all; with the
+        // setting on, its Deny button stands in for one. Zero reads otherwise.
+        if !present[0] {
+            switch element.permissionPromptDenyButton(bundleID: bundleID, enabled: closesPermissionPrompts) {
+            case .value: present[0] = true
+            case .absent: break
+            case .failed: return .indeterminate
+            }
+        }
         return .resolved(WindowCapabilities(
             canClose: present[0],
             canMinimize: present[1],
@@ -392,11 +457,13 @@ public final class AccessibilityCapabilityResolver: WindowCapabilityResolving {
 /// Performs a `WindowAction` on a real window identified by its `WindowInfo`.
 @MainActor
 public protocol WindowActionPerforming {
-    func perform(_ action: WindowAction, on window: WindowInfo)
+    /// `closesPermissionPrompts` is the user's setting: only when on may closing a
+    /// macOS permission prompt press its Deny button (see `PermissionPrompt`).
+    func perform(_ action: WindowAction, on window: WindowInfo, closesPermissionPrompts: Bool)
     /// Perform a window button action (close / minimize / zoom) on EVERY window of
     /// the app owning `pid` — the app's full AX window list — for the ⌥-batch
     /// shortcuts (⌥⌘W close-all and ⌥⌘M minimize-all).
-    func performOnAllWindows(_ action: WindowAction, ofApp pid: pid_t)
+    func performOnAllWindows(_ action: WindowAction, ofApp pid: pid_t, closesPermissionPrompts: Bool)
     /// Wake Mission Control so a window the action brings forward settles
     /// correctly — called before zoom, which inherently activates its window.
     func wakeMissionControl()
@@ -409,10 +476,10 @@ public protocol WindowActionPerforming {
 public final class AccessibilityWindowActionPerformer: WindowActionPerforming {
     public init() {}
 
-    public func perform(_ action: WindowAction, on window: WindowInfo) {
+    public func perform(_ action: WindowAction, on window: WindowInfo, closesPermissionPrompts: Bool) {
         switch action {
         case .close, .minimize, .zoom:
-            pressTitleBarButton(action, on: window)
+            pressTitleBarButton(action, on: window, closesPermissionPrompts: closesPermissionPrompts)
         case .hide:
             NSRunningApplication(processIdentifier: window.ownerPID)?.hide()
         case .quit:
@@ -427,7 +494,7 @@ public final class AccessibilityWindowActionPerformer: WindowActionPerforming {
         }
     }
 
-    public func performOnAllWindows(_ action: WindowAction, ofApp pid: pid_t) {
+    public func performOnAllWindows(_ action: WindowAction, ofApp pid: pid_t, closesPermissionPrompts: Bool) {
         // Only the window-button actions are batchable per-window; hide/quit are
         // app-level and have no per-window button.
         guard action.axButtonAttribute != nil else { return }
@@ -438,7 +505,7 @@ public final class AccessibilityWindowActionPerformer: WindowActionPerforming {
         // other-Space windows that are not on-screen Mission Control thumbnails —
         // not just the captured ones.
         for window in app.allAXWindows {
-            _ = window.press(action, bundleID: bundleID)
+            _ = window.press(action, bundleID: bundleID, closesPermissionPrompts: closesPermissionPrompts)
         }
     }
 
@@ -448,7 +515,7 @@ public final class AccessibilityWindowActionPerformer: WindowActionPerforming {
         CoreDockSendNotification("com.apple.expose.awake" as CFString, 0)
     }
 
-    private func pressTitleBarButton(_ action: WindowAction, on window: WindowInfo) {
+    private func pressTitleBarButton(_ action: WindowAction, on window: WindowInfo, closesPermissionPrompts: Bool) {
         guard let attribute = action.axButtonAttribute else { return }
         let app = AXUIElementCreateApplication(window.ownerPID)
         guard let target = app.axWindow(matching: window.windowID) else {
@@ -456,7 +523,7 @@ public final class AccessibilityWindowActionPerformer: WindowActionPerforming {
             return
         }
         let bundleID = NSRunningApplication(processIdentifier: window.ownerPID)?.bundleIdentifier
-        if !target.press(action, bundleID: bundleID) {
+        if !target.press(action, bundleID: bundleID, closesPermissionPrompts: closesPermissionPrompts) {
             Log.missionControl.error("failed to press \(attribute, privacy: .public) on window \(window.windowID, privacy: .public)")
         }
     }
