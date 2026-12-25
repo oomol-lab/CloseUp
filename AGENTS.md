@@ -642,8 +642,9 @@ conventional behaviour; each is intentional and load-bearing.
   responsiveness-over-power trade; measured cost is
   ~0.4 % CPU (Release build, macOS 27). An idle tick reads only the on-screen
   window ids and runs the full `CGWindowListCopyWindowInfo` scan when they changed,
-  or after 8 skips in a row (`SurfaceScanGate`, CloseUpKit, tested). Never apply
-  that gate to a live session: noticing the close must not depend on it.
+  or after 8 skips in a row (`ExposeSurfaceScanner` + `SurfaceScanGate`, CloseUpKit,
+  tested). Never apply that gate to a live session: noticing the close must not
+  depend on it. Never record a failed scan as "no surface".
 - **Permission + login live in Settings, and the menu stays minimal.**
   Accessibility status and launch-at-login are surfaced only in Settings → General
   (a status badge + the "Open Accessibility Settings…" button; launch-at-login and

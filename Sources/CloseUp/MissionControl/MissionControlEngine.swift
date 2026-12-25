@@ -216,8 +216,9 @@ final class MissionControlEngine {
     /// (CLAUDE.md), without shortening the session/overlay debounce.
     private var mcSurfacePresent = false
 
-    /// Skips the idle poll's window scan while the screen is unchanged.
-    private var surfaceScanGate = SurfaceScanGate()
+    /// Looks for the exposé surface, skipping the idle poll's window scan while the
+    /// screen is unchanged.
+    private var surfaceScanner: ExposeSurfaceScanner
 
     /// Last-seen thumbnail frames (by window id), used to tell when Mission Control's
     /// thumbnails are moving (frame churn) vs settled. Both the *enter* animation and
@@ -275,6 +276,7 @@ final class MissionControlEngine {
 
     init(
         enumerator: any WindowEnumerating = CGWindowListEnumerator(),
+        windowList: any OnScreenWindowListProviding = CGOnScreenWindowList(),
         performer: any WindowActionPerforming = AccessibilityWindowActionPerformer(),
         capabilityResolver: any WindowCapabilityResolving = AccessibilityCapabilityResolver(),
         actionsProvider: @escaping () -> [WindowAction],
@@ -284,6 +286,7 @@ final class MissionControlEngine {
         localeProvider: @escaping () -> Locale = { .current }
     ) {
         self.enumerator = enumerator
+        surfaceScanner = ExposeSurfaceScanner(windowList: windowList)
         self.performer = performer
         self.capabilityResolver = capabilityResolver
         self.actionsProvider = actionsProvider
@@ -432,7 +435,7 @@ final class MissionControlEngine {
     /// names are localized — "程序坞" etc.) so it is locale-independent.
     /// Whether an exposé surface is on screen right now is read in ONE
     /// `CGWindowList` pass, skipped while idle if the on-screen window ids have not
-    /// changed since the last pass (`SurfaceScanGate`). This is the authority for
+    /// changed since the last pass (`ExposeSurfaceScanner`). This is the authority for
     /// opening AND ending a session. Matched against the LIVE pids, not the observer's
     /// `armedDockPID`: the latter is `nil` until the AXObserver has armed and goes
     /// stale across a Dock relaunch, so coupling detection to it blinds opens
@@ -442,17 +445,12 @@ final class MissionControlEngine {
         let dockPID = MissionControlObserver.currentDockPID()
         let windowManagerPID = MissionControlObserver.currentWindowManagerPID()
         guard dockPID != nil || windowManagerPID != nil else { return false }
-        // Only while idle: a live session scans every tick, so noticing the close
-        // never depends on the gate.
-        let windowIDs = sessionActive ? [] : SurfaceScanGate.onScreenWindowIDs()
-        if surfaceScanGate.canSkipScan(windowIDs: windowIDs) { return false }
-        let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-        let present = MissionControlSurface.exposeSurfacePresent(
-            in: info, dockPID: dockPID, windowManagerPID: windowManagerPID,
-            displays: Self.activeDisplayBoundsCG()
-        )
-        surfaceScanGate.recordScan(windowIDs: windowIDs, surfacePresent: present)
-        return present
+        return surfaceScanner.surfacePresent(sessionActive: sessionActive) { info in
+            MissionControlSurface.exposeSurfacePresent(
+                in: info, dockPID: dockPID, windowManagerPID: windowManagerPID,
+                displays: Self.activeDisplayBoundsCG()
+            )
+        }
     }
 
     /// The authority on the session lifecycle (runs for the whole engine lifetime).
