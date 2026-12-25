@@ -55,7 +55,7 @@ Abra o Mission Control e passe o ponteiro sobre uma janela. Você também pode f
 
 ## Ajustes
 
-Escolha quais botões aparecem, altere atalhos, desative o clique do meio, troque o idioma ou entre no canal de atualizações beta.
+Escolha quais botões aparecem, altere atalhos, desative o clique do meio ou escolha outra ação para apps específicos, troque o idioma ou entre no canal de atualizações beta.
 
 <p align="center">
   <picture>

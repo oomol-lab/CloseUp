@@ -3,10 +3,12 @@ import CloseUpKit
 import SwiftUI
 
 /// General settings: the master enable toggle, launch-at-login, which overlay
-/// controls appear, middle-click-to-close, closing permission prompts, and the
-/// in-app language override.
+/// controls appear, middle-click-to-close (and its per-app rules), closing
+/// permission prompts, and the in-app language override.
 struct GeneralSettingsPane: View {
     @Environment(AppState.self) private var appState
+
+    @State private var showingMiddleClickRules = false
 
     var body: some View {
         @Bindable var appState = appState
@@ -58,6 +60,13 @@ struct GeneralSettingsPane: View {
                     Text(appState.loc("Middle-click a window in Mission Control to close it."))
                         .settingsFooter()
                 }
+                LabeledContent {
+                    Button(appState.loc("Customize…")) { showingMiddleClickRules = true }
+                } label: {
+                    Text(appState.loc("Middle-click actions by app"))
+                    Text(appState.loc("Choose a different middle-click action for specific apps."))
+                        .settingsFooter()
+                }
                 Toggle(isOn: $appState.overlaySettings.closesPermissionPrompts) {
                     Text(appState.loc("Allow closing permission prompts"))
                     Text(appState.loc("Applies to the macOS prompt shown when an app asks for Accessibility access. Closing it in Mission Control is the same as clicking Deny."))
@@ -82,6 +91,11 @@ struct GeneralSettingsPane: View {
         }
         .formStyle(.grouped)
         .overlayScrollers()
+        .sheet(isPresented: $showingMiddleClickRules) {
+            MiddleClickRulesView()
+                .environment(appState)
+                .environment(\.locale, appState.locale)
+        }
         .onAppear { appState.refreshAccessibilityStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             appState.refreshAccessibilityStatus()

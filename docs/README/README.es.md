@@ -55,7 +55,7 @@ Abre Mission Control y pasa el puntero sobre una ventana. También puedes cerrar
 
 ## Ajustes
 
-Elige qué botones aparecen, cambia los atajos, desactiva el clic central, cambia el idioma o únete al canal de actualizaciones beta.
+Elige qué botones aparecen, cambia los atajos, desactiva el clic central o elige otra acción para apps concretas, cambia el idioma o únete al canal de actualizaciones beta.
 
 <p align="center">
   <picture>

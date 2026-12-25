@@ -16,29 +16,33 @@ struct MiddleClickPolicyTests {
         )
     }
 
+    private static let allButtons = WindowCapabilities(canClose: true, canMinimize: true, canZoom: true)
+
     /// A context in which a middle-click on `window`'s thumbnail closes it; each
     /// test flips exactly one input away from this baseline.
     private func context(
         surfacePresent: Bool = true,
         layoutSettled: Bool = true,
         dismissing: Bool = false,
-        closesWindows: Bool = true,
+        intercepts: Bool = true,
         buttonHit: MiddleClickTarget? = nil,
         windowAtPoint: WindowInfo? = MiddleClickPolicyTests.window,
         liveWindowAtPoint: WindowInfo? = MiddleClickPolicyTests.window,
         settleTolerance: Int = 0,
-        windowCanClose: Bool = true
+        action: WindowAction? = .close,
+        capabilities: WindowCapabilities? = MiddleClickPolicyTests.allButtons
     ) -> MiddleClickContext {
         MiddleClickContext(
             surfacePresent: surfacePresent,
             layoutSettled: layoutSettled,
             dismissing: dismissing,
-            closesWindows: closesWindows,
+            intercepts: intercepts,
             buttonHit: buttonHit,
             windowAtPoint: windowAtPoint,
             liveWindowAtPoint: liveWindowAtPoint,
             settleTolerance: settleTolerance,
-            windowCanClose: windowCanClose
+            action: action,
+            capabilities: capabilities
         )
     }
 
@@ -53,7 +57,7 @@ struct MiddleClickPolicyTests {
 
     @Test("a middle-click on a closable thumbnail targets that window")
     func thumbnailCloses() {
-        #expect(MiddleClickPolicy.target(for: context()) == .window(window))
+        #expect(MiddleClickPolicy.target(for: context()) == .window(window, .close))
     }
 
     @Test("nothing is targeted once Mission Control's surface is gone")
@@ -72,12 +76,12 @@ struct MiddleClickPolicyTests {
     @Test("a traffic-light hit still acts with the close-on-middle-click setting off")
     func buttonHitIgnoresSetting() {
         let hit = MiddleClickTarget.button(index: 0, windowID: 7)
-        #expect(MiddleClickPolicy.target(for: context(closesWindows: false, buttonHit: hit)) == hit)
+        #expect(MiddleClickPolicy.target(for: context(intercepts: false, buttonHit: hit, action: nil)) == hit)
     }
 
     @Test("the setting off leaves a thumbnail middle-click alone")
     func settingOff() {
-        #expect(MiddleClickPolicy.target(for: context(closesWindows: false)) == nil)
+        #expect(MiddleClickPolicy.target(for: context(intercepts: false, action: nil)) == nil)
     }
 
     // Mission Control treats a middle-click it receives on a thumbnail as
@@ -105,7 +109,7 @@ struct MiddleClickPolicyTests {
     func targetIsLiveSnapshot() {
         let live = Self.thumbnail(x: 102)
         let target = MiddleClickPolicy.target(for: context(liveWindowAtPoint: live, settleTolerance: 2))
-        #expect(target == .window(live))
+        #expect(target == .window(live, .close))
     }
 
     @Test("drift beyond the tolerance BETWEEN press and release cancels, even with an unchanged cache")
@@ -115,8 +119,8 @@ struct MiddleClickPolicyTests {
         // of the cache, but the thumbnail moved 4 px between the two events.
         let press = MiddleClickPolicy.target(for: context(liveWindowAtPoint: Self.thumbnail(x: 98), settleTolerance: 2))
         let release = MiddleClickPolicy.target(for: context(liveWindowAtPoint: Self.thumbnail(x: 102), settleTolerance: 2))
-        #expect(press == .window(Self.thumbnail(x: 98)))
-        #expect(release == .window(Self.thumbnail(x: 102)))
+        #expect(press == .window(Self.thumbnail(x: 98), .close))
+        #expect(release == .window(Self.thumbnail(x: 102), .close))
         var pairing = MiddleClickPairing()
         let pressed = pairing.press(press)
         #expect(pressed)
@@ -136,7 +140,9 @@ struct MiddleClickPolicyTests {
 
     @Test("a window without a known close button is not closed — and not selected either")
     func cannotClose() {
-        #expect(MiddleClickPolicy.target(for: context(windowCanClose: false)) == .blocked)
+        let noClose = WindowCapabilities(canClose: false, canMinimize: true, canZoom: true)
+        #expect(MiddleClickPolicy.target(for: context(capabilities: noClose)) == .blocked)
+        #expect(MiddleClickPolicy.target(for: context(capabilities: nil)) == .blocked)
     }
 
     @Test("settled empty space is left to Mission Control")
@@ -146,15 +152,63 @@ struct MiddleClickPolicyTests {
 
     @Test("with the setting off nothing is blocked — middle-click stays fully native")
     func settingOffNeverBlocks() {
-        #expect(MiddleClickPolicy.target(for: context(layoutSettled: false, closesWindows: false)) == nil)
-        #expect(MiddleClickPolicy.target(for: context(closesWindows: false, windowCanClose: false)) == nil)
+        #expect(MiddleClickPolicy.target(for: context(layoutSettled: false, intercepts: false, action: nil)) == nil)
+        #expect(MiddleClickPolicy.target(for: context(intercepts: false, action: nil, capabilities: nil)) == nil)
+    }
+
+    // Per-app rules (#20).
+
+    @Test("an app's own action replaces the close")
+    func ruledAction() {
+        #expect(MiddleClickPolicy.target(for: context(action: .minimize)) == .window(window, .minimize))
+        #expect(MiddleClickPolicy.target(for: context(action: .zoom)) == .window(window, .zoom))
+    }
+
+    @Test("an action whose button the window lacks is blocked, never swapped for a close")
+    func ruledActionUnsupported() {
+        let closeOnly = WindowCapabilities(canClose: true, canMinimize: false, canZoom: false)
+        #expect(MiddleClickPolicy.target(for: context(action: .minimize, capabilities: closeOnly)) == .blocked)
+        #expect(MiddleClickPolicy.target(for: context(action: .zoom, capabilities: closeOnly)) == .blocked)
+        #expect(MiddleClickPolicy.target(for: context(action: .minimize, capabilities: nil)) == .blocked)
+    }
+
+    @Test("hide and quit act on the app, so they need no title-bar button")
+    func appLevelActions() {
+        #expect(MiddleClickPolicy.target(for: context(action: .hide, capabilities: nil)) == .window(window, .hide))
+        #expect(MiddleClickPolicy.target(for: context(action: .quit, capabilities: nil)) == .window(window, .quit))
+    }
+
+    @Test("a ruled action passes the same freshness gates as a close")
+    func ruledActionIsGated() {
+        #expect(MiddleClickPolicy.target(for: context(layoutSettled: false, action: .quit)) == .blocked)
+        #expect(MiddleClickPolicy.target(for: context(dismissing: true, action: .quit)) == .blocked)
+        #expect(MiddleClickPolicy.target(for: context(liveWindowAtPoint: Self.thumbnail(x: 130), action: .quit)) == .blocked)
+    }
+
+    @Test("an app without an action is left to Mission Control, even while other apps have one")
+    func noActionPassesThrough() {
+        // Close-by-default off, some OTHER app has a rule.
+        #expect(MiddleClickPolicy.target(for: context(action: nil)) == nil)
+    }
+
+    @Test("while the frames move, no app's thumbnail passes through — the cache cannot say whose it is")
+    func noActionIsStillBlockedMidMotion() {
+        // `action` comes from the CACHED window. Here the cache says "an app with no
+        // action", but a listed app's thumbnail has already moved under the pointer:
+        // passing the click on would make Mission Control select that window.
+        let listed = WindowInfo(
+            windowID: 8, ownerPID: 200, ownerName: "Listed",
+            frame: CGRect(x: 100, y: 200, width: 400, height: 300)
+        )
+        #expect(MiddleClickPolicy.target(for: context(layoutSettled: false, liveWindowAtPoint: listed, action: nil)) == .blocked)
+        #expect(MiddleClickPolicy.target(for: context(dismissing: true, action: nil)) == .blocked)
     }
 
     private func emptySpace(layoutSettled: Bool) -> MiddleClickContext {
         MiddleClickContext(
             surfacePresent: true, layoutSettled: layoutSettled, dismissing: false,
-            closesWindows: true, buttonHit: nil, windowAtPoint: nil, liveWindowAtPoint: nil,
-            settleTolerance: 0, windowCanClose: false
+            intercepts: true, buttonHit: nil, windowAtPoint: nil, liveWindowAtPoint: nil,
+            settleTolerance: 0, action: nil, capabilities: nil
         )
     }
 }
@@ -203,11 +257,11 @@ struct MiddleClickPairingTests {
     private let a = MiddleClickTarget.window(WindowInfo(
         windowID: 1, ownerPID: 10, ownerName: "A",
         frame: CGRect(x: 0, y: 0, width: 100, height: 100)
-    ))
+    ), .close)
     private let b = MiddleClickTarget.window(WindowInfo(
         windowID: 2, ownerPID: 20, ownerName: "B",
         frame: CGRect(x: 200, y: 0, width: 100, height: 100)
-    ))
+    ), .close)
 
     @Test("press and release on the same target fires it and swallows both")
     func sameTargetFires() {
@@ -251,7 +305,7 @@ struct MiddleClickPairingTests {
         let moved = MiddleClickTarget.window(WindowInfo(
             windowID: 1, ownerPID: 10, ownerName: "A",
             frame: CGRect(x: 40, y: 0, width: 100, height: 100)
-        ))
+        ), .close)
         let pressed = pairing.press(a)
         #expect(pressed)
         let released = pairing.release(moved)
@@ -264,7 +318,7 @@ struct MiddleClickPairingTests {
         let jittered = MiddleClickTarget.window(WindowInfo(
             windowID: 1, ownerPID: 10, ownerName: "A",
             frame: CGRect(x: 2, y: 1, width: 100, height: 100)
-        ))
+        ), .close)
         let pressed = pairing.press(a)
         #expect(pressed)
         // Degraded settle: the cached frame drifted 2 px between the two events.
@@ -279,13 +333,22 @@ struct MiddleClickPairingTests {
         let moved = MiddleClickTarget.window(WindowInfo(
             windowID: 1, ownerPID: 10, ownerName: "A",
             frame: CGRect(x: 3, y: 0, width: 100, height: 100)
-        ))
+        ), .close)
         _ = pairing.press(a)
         let releasedMoved = pairing.release(moved, tolerance: 2)
         #expect(releasedMoved == .init(swallow: true, fire: nil))
         _ = pairing.press(a)
         let releasedOther = pairing.release(b, tolerance: 2)
         #expect(releasedOther == .init(swallow: true, fire: nil))
+    }
+
+    @Test("a release that resolves to a different action cancels")
+    func differentActionCancels() {
+        var pairing = MiddleClickPairing()
+        guard case .window(let window, _) = a else { return }
+        _ = pairing.press(a)
+        let released = pairing.release(.window(window, .quit))
+        #expect(released == .init(swallow: true, fire: nil))
     }
 
     @Test("a blocked press is swallowed whole and never turns into a close on release")

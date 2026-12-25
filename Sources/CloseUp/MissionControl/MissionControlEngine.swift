@@ -16,9 +16,10 @@ final class MissionControlEngine {
     /// Resolves the key chord for an in-MC shortcut (defaults, or a
     /// KeyboardShortcuts-backed provider once that lands).
     private let chordProvider: (MissionControlShortcut) -> KeyChord?
-    /// Whether middle-clicking a thumbnail closes its window — read live at every
-    /// click, so the Settings toggle applies mid-session.
-    private let middleClickClosesProvider: () -> Bool
+    /// The settings that decide what middle-clicking a thumbnail does (close, an
+    /// app's own action, or nothing) — read live at every click, so a change in
+    /// Settings applies mid-session.
+    private let middleClickSettingsProvider: () -> OverlaySettings
     /// Whether closing a macOS permission prompt presses its Deny button (see
     /// `PermissionPrompt`) — read live at every resolve and every action, so
     /// turning it off can never leave a cached light that still answers a prompt.
@@ -275,7 +276,7 @@ final class MissionControlEngine {
         capabilityResolver: any WindowCapabilityResolving = AccessibilityCapabilityResolver(),
         actionsProvider: @escaping () -> [WindowAction],
         chordProvider: @escaping (MissionControlShortcut) -> KeyChord? = { $0.defaultChord },
-        middleClickClosesProvider: @escaping () -> Bool = { true },
+        middleClickSettingsProvider: @escaping () -> OverlaySettings = { OverlaySettings() },
         closesPermissionPromptsProvider: @escaping () -> Bool = { false },
         localeProvider: @escaping () -> Locale = { .current }
     ) {
@@ -284,7 +285,7 @@ final class MissionControlEngine {
         self.capabilityResolver = capabilityResolver
         self.actionsProvider = actionsProvider
         self.chordProvider = chordProvider
-        self.middleClickClosesProvider = middleClickClosesProvider
+        self.middleClickSettingsProvider = middleClickSettingsProvider
         self.closesPermissionPromptsProvider = closesPermissionPromptsProvider
         self.localeProvider = localeProvider
     }
@@ -1100,7 +1101,16 @@ final class MissionControlEngine {
             buttonHit = .button(index: index, windowID: hovered.windowID)
         }
         let window = windows.frontmost(containing: point)
-        let closesWindows = middleClickClosesProvider()
+        let settings = middleClickSettingsProvider()
+        let intercepts = settings.interceptsMiddleClick
+        var action: WindowAction?
+        if intercepts, let window {
+            // One LaunchServices read, and only for a user who has per-app rules.
+            let bundleID = settings.middleClickRules.isEmpty
+                ? nil
+                : NSRunningApplication(processIdentifier: window.ownerPID)?.bundleIdentifier
+            action = settings.middleClickAction(forBundleID: bundleID)
+        }
         // `windows` is up to one refresh tick (~100 ms) behind the screen, and
         // `layoutSettled` only flips once a refresh SEES the frames move — so right
         // after a close re-tiles the grid, a quick second click would resolve to
@@ -1108,22 +1118,23 @@ final class MissionControlEngine {
         // and require the thumbnail under the point to be where the cache has it.
         // The live snapshot (not the cached entry) becomes the target, so the
         // press/release pairing compares what was on screen at each event. Only
-        // paid when the answer can lead to a close; otherwise the cached entry
+        // paid when the answer can lead to an action; otherwise the cached entry
         // stands in and the policy never reaches it.
         var liveWindow = window
-        if closesWindows, mcSurfacePresent, layoutSettled, buttonHit == nil {
+        if intercepts, mcSurfacePresent, layoutSettled, buttonHit == nil {
             liveWindow = enumerateThumbnails().frontmost(containing: point)
         }
         return MiddleClickContext(
             surfacePresent: mcSurfacePresent,
             layoutSettled: layoutSettled,
             dismissing: suppressOverlayReshow,
-            closesWindows: closesWindows,
+            intercepts: intercepts,
             buttonHit: buttonHit,
             windowAtPoint: window,
             liveWindowAtPoint: liveWindow,
             settleTolerance: settleTolerancePx,
-            windowCanClose: window.flatMap { capabilityCache[$0.windowID]?.canClose } ?? false
+            action: action,
+            capabilities: window.flatMap { capabilityCache[$0.windowID] }
         )
     }
 
@@ -1137,15 +1148,15 @@ final class MissionControlEngine {
         let target = MiddleClickPolicy.target(for: context)
         // One line per press, whatever the outcome: without it a click that did
         // nothing cannot be told apart from an event that never reached the tap.
-        Log.missionControl.debug("middle-click press at=(\(Int(point.x), privacy: .public),\(Int(point.y), privacy: .public)) surface=\(context.surfacePresent ? "y" : "n", privacy: .public) settled=\(context.layoutSettled ? "y" : "n", privacy: .public) current=\(MiddleClickPolicy.framesCurrent(cached: context.windowAtPoint, live: context.liveWindowAtPoint, tolerance: context.settleTolerance) ? "y" : "n", privacy: .public) dismissing=\(context.dismissing ? "y" : "n", privacy: .public) enabled=\(context.closesWindows ? "y" : "n", privacy: .public) button=\(context.buttonHit == nil ? "n" : "y", privacy: .public) window=\(context.windowAtPoint?.windowID ?? 0, privacy: .public) canClose=\(context.windowCanClose ? "y" : "n", privacy: .public) → \(target == nil ? "pass" : target == .blocked ? "blocked" : "armed", privacy: .public)")
+        Log.missionControl.debug("middle-click press at=(\(Int(point.x), privacy: .public),\(Int(point.y), privacy: .public)) surface=\(context.surfacePresent ? "y" : "n", privacy: .public) settled=\(context.layoutSettled ? "y" : "n", privacy: .public) current=\(MiddleClickPolicy.framesCurrent(cached: context.windowAtPoint, live: context.liveWindowAtPoint, tolerance: context.settleTolerance) ? "y" : "n", privacy: .public) dismissing=\(context.dismissing ? "y" : "n", privacy: .public) enabled=\(context.intercepts ? "y" : "n", privacy: .public) button=\(context.buttonHit == nil ? "n" : "y", privacy: .public) window=\(context.windowAtPoint?.windowID ?? 0, privacy: .public) action=\(context.action?.rawValue ?? "none", privacy: .public) resolved=\(context.capabilities == nil ? "n" : "y", privacy: .public) → \(target == nil ? "pass" : target == .blocked ? "blocked" : "armed", privacy: .public)")
         return !middleClick.press(target)
     }
 
     /// The middle-button release: act if it completes a click on the pressed
     /// target — a traffic-light button performs its action, a thumbnail body
-    /// closes its window. Mission Control stays open either way (the ⌘W rule), and
-    /// a click left to Mission Control passes through WITHOUT the left click's
-    /// dismiss side effects.
+    /// closes its window or does what its app's rule says. Mission Control stays
+    /// open either way (the ⌘W rule; only a zoom leaves it), and a click left to
+    /// Mission Control passes through WITHOUT the left click's dismiss side effects.
     private func handleOtherMouseUp(at point: CGPoint, button: Int64) -> Bool {
         guard MiddleClickPolicy.isMiddleButton(button) else { return true }
         let release = middleClick.release(
@@ -1162,13 +1173,13 @@ final class MissionControlEngine {
             guard let hovered, hovered.windowID == windowID, index < currentActions.count else { return }
             Log.missionControl.debug("middle-click button \(index, privacy: .public) on window \(windowID, privacy: .public)")
             perform(currentActions[index], on: hovered)
-        case .window(let window):
-            Log.missionControl.debug("middle-click close window \(window.windowID, privacy: .public)")
+        case .window(let window, let action):
+            Log.missionControl.debug("middle-click \(action.rawValue, privacy: .public) window \(window.windowID, privacy: .public)")
             // Adopt the clicked window as the hover so the click-hide below parks
             // on IT: with a stale `hovered` the next tick would read the move onto
             // this window as a fresh hover and light up a window that is closing.
             hovered = window
-            perform(.close, on: window)
+            perform(action, on: window)
         case .blocked:
             return // consumed with no effect; the pairing never fires it
         }

@@ -55,7 +55,7 @@ Ouvrez Mission Control et placez le pointeur sur une fenêtre. Vous pouvez aussi
 
 ## Réglages
 
-Choisissez les boutons affichés, modifiez les raccourcis, désactivez le clic central, changez de langue ou passez au canal de mise à jour bêta.
+Choisissez les boutons affichés, modifiez les raccourcis, désactivez le clic central ou choisissez une autre action pour certaines apps, changez de langue ou passez au canal de mise à jour bêta.
 
 <p align="center">
   <picture>
