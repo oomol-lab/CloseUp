@@ -21,22 +21,23 @@ public final class MissionControlObserver {
 
     public init() {}
 
-    /// The live Dock pid right now, or `nil` if the Dock isn't running.
-    public static func currentDockPID() -> pid_t? { dockPID() }
+    private static let dock = SystemProcessPIDCache(bundleIdentifier: "com.apple.dock")
+    private static let windowManager = SystemProcessPIDCache(bundleIdentifier: "com.apple.WindowManager")
+
+    /// The live Dock pid right now, or `nil` if the Dock isn't running. Cheap
+    /// enough for a poll tick, and correct across a Dock relaunch
+    /// (`SystemProcessPIDCache`).
+    public static func currentDockPID() -> pid_t? { dock.pid() }
 
     /// The live `WindowManager` pid (`com.apple.WindowManager`, the Stage
     /// Manager process), or `nil` where it isn't running. On macOS 27+ it owns
     /// the Mission Control exposé surface (layer 19) that used to be the Dock's
     /// layer-18 window, so the lifecycle poll needs its pid for the same
     /// pid-keyed match (`kCGWindowOwnerName` is unreliable as a key by house
-    /// rule, even though "WindowManager" happens not to localize). Resolved
-    /// live per call for the same reason as the Dock pid: never assume a system
+    /// rule, even though "WindowManager" happens not to localize). Re-verified on
+    /// every call for the same reason as the Dock pid: never assume a system
     /// process's pid is stable across relaunches.
-    public static func currentWindowManagerPID() -> pid_t? {
-        NSWorkspace.shared.runningApplications
-            .first { $0.bundleIdentifier == "com.apple.WindowManager" }?
-            .processIdentifier
-    }
+    public static func currentWindowManagerPID() -> pid_t? { windowManager.pid() }
 
     /// Begin observing. `onChange` fires on the main actor for *every* expose
     /// notification the Dock posts — the caller is expected to reconcile
@@ -47,7 +48,7 @@ public final class MissionControlObserver {
         guard observer == nil else { return }
         self.onChange = onChange
 
-        guard let dockPID = Self.dockPID() else {
+        guard let dockPID = Self.currentDockPID() else {
             Log.missionControl.error("observer arm failed: Dock process not found")
             return
         }
@@ -102,12 +103,6 @@ public final class MissionControlObserver {
         guard let state = MissionControlState(rawValue: rawNotification) else { return }
         Log.missionControl.debug("expose notification: \(rawNotification, privacy: .public)")
         onChange?(state)
-    }
-
-    private static func dockPID() -> pid_t? {
-        NSWorkspace.shared.runningApplications
-            .first { $0.bundleIdentifier == "com.apple.dock" }?
-            .processIdentifier
     }
 }
 

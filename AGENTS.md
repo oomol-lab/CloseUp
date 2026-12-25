@@ -143,6 +143,23 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   `currentDockPID()`) is the only reliable signal. Keep the space observer + poll
   alive for the whole engine lifetime, not just per-session. Never assume the
   Dock pid is stable.
+- **Never look a pid up through `NSWorkspace.runningApplications` (or read
+  `NSRunningApplication` properties per app) on a poll path — go through
+  `MissionControlObserver.currentDockPID()` / `currentWindowManagerPID()`.** Reading
+  `bundleIdentifier` is one synchronous LaunchServices XPC round-trip per running
+  app, and AppKit drops the fetched values on every run-loop turn, so the 120 ms
+  poll paid for ~119 of them each tick: 86 % of the poll's time and ~4.7 % CPU while
+  idle (1598 CPU-minutes over 20 days), plus load moved into `launchservicesd` (3.9
+  % → 0.1-0.2 % once the old build was quit). It is invisible in a plain benchmark —
+  without a live run loop the values stay cached and the walk looks free — so
+  measure in the running app (`sample <pid>`, CPU-time delta over a fixed window).
+  `SystemProcessPIDCache` (CloseUpKit, tested) looks the pid up once and re-checks
+  on EVERY call that it still runs the same executable (`proc_pidpath`, ~1 µs), so a
+  relaunch or pid reuse is still caught on the next call. Never cache a pid without
+  that check. (The one per-window read left, `isOverlayableApp`, runs only while a
+  session is live and measured ~1 % of the main thread there.) When measuring,
+  confirm `observer armed (… trusted=y)` first: an untrusted build polls at 3 s and
+  any number looks good.
 - **Reconcile open/close idempotently; never de-dup the edges.** The Dock
   coalesces/drops the expose notifications (a missed `AXExposeExit` across a Space
   switch must not be able to wedge every later open), and re-arming re-fires an
@@ -602,13 +619,17 @@ conventional behaviour; each is intentional and load-bearing.
   gates in-MC shortcut/click interception, so a shortcut pressed in the ~600 ms
   close-miss debounce tail (after the surface is already gone) is not swallowed and
   acted on a stale thumbnail.
-- **Idle backstop poll backs off to a slow keepalive only when UNtrusted.** The
-  lifecycle poll runs at 120 ms while a session is live OR Accessibility is granted
-  (the AX-expose notification can lag ~1 s, so the poll is what opens quickly), and
-  backs off to a slow idle cadence only when untrusted-and-idle (feature inert →
-  fast polling is pure battery waste; the engine restarts on grant, so it speeds
-  back up). The 120 ms trusted cadence is a deliberate responsiveness-over-power
-  trade, at a negligible idle-CGWindowList cost.
+- **Idle backstop poll stays at 120 ms while trusted and the display is on.**
+  `LifecyclePollCadence` (CloseUpKit, tested) is the rule: 120 ms while a session is
+  live OR Accessibility is granted (the AX-expose notification can lag ~1 s and is
+  gone on macOS 27, so the poll is what opens quickly); 3 s when untrusted-and-idle
+  (feature inert; the engine restarts on grant, so it speeds back up); 1 s while the
+  display is asleep (nobody is looking; worst case an open is noticed 1 s late). The
+  display state is read with `CGDisplayIsAsleep` on every tick, never from a
+  sleep/wake notification: a missed wake would leave the overlay dead until
+  relaunch. The 120 ms trusted cadence is a deliberate responsiveness-over-power
+  trade; measured cost with the pid cache (above) is ~0.8-1.1 % CPU (Debug build,
+  macOS 27), nearly all of it `CGWindowList`.
 - **Permission + login live in Settings, and the menu stays minimal.**
   Accessibility status and launch-at-login are surfaced only in Settings → General
   (a status badge + the "Open Accessibility Settings…" button; launch-at-login and
