@@ -344,6 +344,10 @@ final class MissionControlEngine {
         // an actual Space change additionally re-syncs via `handleActiveSpaceChange`.
         guard !sessionActive else { return }
         beginSession()
+        // The poll may be mid-way through a slow idle sleep (display just woke), and
+        // until it samples again `mcSurfacePresent` stays true, so a shortcut pressed
+        // after a quick close would still be swallowed. Restart it at session cadence.
+        startLifecyclePoll()
     }
 
     // MARK: - Session
@@ -445,14 +449,14 @@ final class MissionControlEngine {
         lifecycleTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 guard let self, self.isRunning else { return }
-                // Backstop cadence: stay fast (120 ms) whenever the overlay can do
-                // anything — a live session OR Accessibility granted (the AX-expose
-                // notification can lag ~1 s, so the poll is what opens quickly). Back
-                // off to a slow idle keepalive ONLY when untrusted AND idle, where the
-                // feature is inert and fast polling is pure battery waste. The engine
-                // restarts on grant and this re-checks each tick, so it speeds back up.
-                let fast = self.sessionActive || AXIsProcessTrusted()
-                try? await Task.sleep(for: fast ? .milliseconds(120) : .seconds(3))
+                // Re-read every tick, so a grant, a session, or the display waking
+                // speeds the poll back up without depending on a notification.
+                let interval = LifecyclePollCadence.interval(
+                    sessionActive: self.sessionActive,
+                    trusted: AXIsProcessTrusted(),
+                    displayAsleep: CGDisplayIsAsleep(CGMainDisplayID()) != 0
+                )
+                try? await Task.sleep(for: interval)
                 guard !Task.isCancelled, self.isRunning else { return }
                 let surfacePresent = self.missionControlSurfacePresent()
                 // Track the live surface so in-MC interception (handleKey / button
