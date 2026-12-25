@@ -663,12 +663,17 @@ conventional behaviour; each is intentional and load-bearing.
   rules means "middle-click only for the listed apps"; do NOT make the rules inert
   there. While any rule exists the middle button is CloseUp's
   (`interceptsMiddleClick`), so clicks on a moving layout are blocked even with the
-  toggle off; with no rules nothing changes and no bundle id is ever looked up. A
-  ruled action passes every gate a close does. minimize/zoom need their own button
+  toggle off; with no rules nothing changes and no bundle id is ever looked up. Do
+  NOT "fix" that by resolving the app first and passing unlisted ones through (PR #21
+  review): the app is read from the cached list, which mid-motion can name an
+  unlisted app while a listed one is under the pointer, and Mission Control would
+  then select it. A ruled action passes every gate a close does. minimize/zoom need their own button
   KNOWN in the capability cache and a missing one is `.blocked`, never downgraded to
   a close; hide/quit act on the app (certain from the pid), so like ⌘H/⌘Q they need
   no button, which is what makes them work on a window without a title bar. A
-  traffic-light hit still does what that light does, not the rule. Rules are decoded
+  traffic-light hit still does what that light does, not the rule. A zoom rule leaves
+  Mission Control, exactly as the green light and ⌘F already do (all three verified on
+  27); that is what zoom is, not a break of the back-to-back rule above. Rules are decoded
   one by one (`LossyDecodable`): a throw would make `loadOverlaySettings` reset EVERY
   setting, so an action only a newer build knows drops alone. The persisted action
   names are `WindowAction` raw values, so never rename a case. The picker omits Quit

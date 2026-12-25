@@ -191,6 +191,19 @@ struct MiddleClickPolicyTests {
         #expect(MiddleClickPolicy.target(for: context(action: nil)) == nil)
     }
 
+    @Test("while the frames move, no app's thumbnail passes through — the cache cannot say whose it is")
+    func noActionIsStillBlockedMidMotion() {
+        // `action` comes from the CACHED window. Here the cache says "an app with no
+        // action", but a listed app's thumbnail has already moved under the pointer:
+        // passing the click on would make Mission Control select that window.
+        let listed = WindowInfo(
+            windowID: 8, ownerPID: 200, ownerName: "Listed",
+            frame: CGRect(x: 100, y: 200, width: 400, height: 300)
+        )
+        #expect(MiddleClickPolicy.target(for: context(layoutSettled: false, liveWindowAtPoint: listed, action: nil)) == .blocked)
+        #expect(MiddleClickPolicy.target(for: context(dismissing: true, action: nil)) == .blocked)
+    }
+
     private func emptySpace(layoutSettled: Bool) -> MiddleClickContext {
         MiddleClickContext(
             surfacePresent: true, layoutSettled: layoutSettled, dismissing: false,
