@@ -19,6 +19,10 @@ final class MissionControlEngine {
     /// Whether middle-clicking a thumbnail closes its window — read live at every
     /// click, so the Settings toggle applies mid-session.
     private let middleClickClosesProvider: () -> Bool
+    /// Whether closing a macOS permission prompt presses its Deny button (see
+    /// `PermissionPrompt`) — read live at every resolve and every action, so
+    /// turning it off can never leave a cached light that still answers a prompt.
+    private let closesPermissionPromptsProvider: () -> Bool
     /// The locale the overlay renders in (the in-app language override).
     private let localeProvider: () -> Locale
     /// CloseUp's own process id, so its windows can be treated specially (its
@@ -272,6 +276,7 @@ final class MissionControlEngine {
         actionsProvider: @escaping () -> [WindowAction],
         chordProvider: @escaping (MissionControlShortcut) -> KeyChord? = { $0.defaultChord },
         middleClickClosesProvider: @escaping () -> Bool = { true },
+        closesPermissionPromptsProvider: @escaping () -> Bool = { false },
         localeProvider: @escaping () -> Locale = { .current }
     ) {
         self.enumerator = enumerator
@@ -280,6 +285,7 @@ final class MissionControlEngine {
         self.actionsProvider = actionsProvider
         self.chordProvider = chordProvider
         self.middleClickClosesProvider = middleClickClosesProvider
+        self.closesPermissionPromptsProvider = closesPermissionPromptsProvider
         self.localeProvider = localeProvider
     }
 
@@ -907,7 +913,9 @@ final class MissionControlEngine {
         if let cached = capabilityCache[hovered.windowID] {
             effective = cached
         } else {
-            let outcome = OverlayCapabilityPolicy.outcome(for: capabilityResolver.resolution(for: hovered))
+            let outcome = OverlayCapabilityPolicy.outcome(for: capabilityResolver.resolution(
+                for: hovered, closesPermissionPrompts: closesPermissionPromptsProvider()
+            ))
             if let cache = outcome.cache { capabilityCache[hovered.windowID] = cache }
             if outcome.retry { requestBackgroundResolve([hovered]) }
             effective = outcome.display
@@ -967,11 +975,14 @@ final class MissionControlEngine {
         guard !fresh.isEmpty else { return }
         for window in fresh { backgroundResolveInFlight.insert(window.windowID) }
         let generation = sessionGeneration
+        let closesPermissionPrompts = closesPermissionPromptsProvider()
         // Detached: the batch resolve blocks its thread on AX IPC (bounded by
         // the 1 s global cap per read) — exactly what must never run on the
         // MainActor. Results and inputs are Sendable value types.
         Task.detached(priority: .userInitiated) { [weak self] in
-            let resolutions = AccessibilityCapabilityResolver.resolutions(for: fresh)
+            let resolutions = AccessibilityCapabilityResolver.resolutions(
+                for: fresh, closesPermissionPrompts: closesPermissionPrompts
+            )
             await MainActor.run { self?.mergeBackgroundResolutions(resolutions, generation: generation) }
         }
     }
@@ -1259,7 +1270,9 @@ final class MissionControlEngine {
                 // app — never every app's windows (that cross-app close-everything was a
                 // data-loss footgun, fixed). ⌥⌘W close-all and ⌥⌘M minimize-all are a
                 // symmetric pair, mirroring "Hide All but This".
-                performer.performOnAllWindows(action, ofApp: hovered.ownerPID)
+                performer.performOnAllWindows(
+                    action, ofApp: hovered.ownerPID, closesPermissionPrompts: closesPermissionPromptsProvider()
+                )
             default:
                 break
             }
@@ -1278,7 +1291,7 @@ final class MissionControlEngine {
             performer.wakeMissionControl()
             retireOverlayWindow()
         }
-        performer.perform(action, on: window)
+        performer.perform(action, on: window, closesPermissionPrompts: closesPermissionPromptsProvider())
     }
 
     // MARK: - Overlay window

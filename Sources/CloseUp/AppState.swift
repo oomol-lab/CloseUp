@@ -232,6 +232,7 @@ final class AppState {
                 actionsProvider: { [weak self] in self?.overlaySettings.enabledActions ?? [] },
                 chordProvider: { [weak self] shortcut in self?.shortcuts.chord(for: shortcut) },
                 middleClickClosesProvider: { [weak self] in self?.overlaySettings.middleClickCloses ?? false },
+                closesPermissionPromptsProvider: { [weak self] in self?.overlaySettings.closesPermissionPrompts ?? false },
                 localeProvider: { [weak self] in self?.locale ?? .current }
             )
             self.engine = engine

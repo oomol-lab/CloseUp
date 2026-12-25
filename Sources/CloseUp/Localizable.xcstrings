@@ -209,6 +209,110 @@
         }
       }
     },
+    "Allow closing permission prompts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen von Zugriffsanfragen erlauben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir cerrar solicitudes de permiso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser la fermeture des demandes d’accès"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセス権限の確認画面を閉じられるようにする"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir fechar pedidos de permissão"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить закрывать запросы доступа"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许关闭系统授权弹窗"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許關閉系統授權提示視窗"
+          }
+        }
+      }
+    },
+    "Applies to the macOS prompt shown when an app asks for Accessibility access. Closing it in Mission Control is the same as clicking Deny.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt für die macOS-Abfrage, die erscheint, wenn eine App Bedienungshilfen-Zugriff anfordert. Sie in Mission Control zu schließen entspricht einem Klick auf „Nicht erlauben“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplica al aviso de macOS que aparece cuando una app solicita acceso de accesibilidad. Cerrarlo en Mission Control equivale a hacer clic en «Denegar»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’applique à la demande affichée par macOS lorsqu’une app souhaite l’accès à l’accessibilité. La fermer dans Mission Control revient à cliquer sur « Refuser »."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリがアクセシビリティ権限を求めたときに macOS が表示する確認画面が対象です。Mission Control で閉じると、「拒否」をクリックしたのと同じ扱いになります。"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplica-se ao aviso do macOS exibido quando um app solicita acesso de acessibilidade. Fechá-lo no Mission Control equivale a clicar em “Negar”."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Относится к запросу macOS, который появляется, когда приложение просит доступ к универсальному доступу. Закрыть его в Mission Control — то же самое, что нажать «Запретить»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适用于 App 请求“辅助功能”权限时 macOS 显示的弹窗。在调度中心中关闭它等同于点按“拒绝”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用於 App 要求「輔助使用」權限時 macOS 顯示的提示視窗。在調度中心中關閉它等同於按一下「拒絕」。"
+          }
+        }
+      }
+    },
     "Automatically check for updates": {
       "localizations": {
         "de": {

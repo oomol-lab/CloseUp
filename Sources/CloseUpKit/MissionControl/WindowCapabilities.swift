@@ -156,5 +156,7 @@ public protocol WindowCapabilityResolving {
     /// three-way contract (`.unavailable` = AX untrusted → caller shows all
     /// enabled actions; `.resolved(.none)` = authoritative no-overlay;
     /// `.indeterminate` = transient failure → show nothing, retry).
-    func resolution(for window: WindowInfo) -> CapabilityResolution
+    /// `closesPermissionPrompts` is the user's setting: when on, a macOS
+    /// permission prompt counts as closable (see `PermissionPrompt`).
+    func resolution(for window: WindowInfo, closesPermissionPrompts: Bool) -> CapabilityResolution
 }

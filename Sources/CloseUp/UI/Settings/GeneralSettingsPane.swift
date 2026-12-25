@@ -3,7 +3,8 @@ import CloseUpKit
 import SwiftUI
 
 /// General settings: the master enable toggle, launch-at-login, which overlay
-/// controls appear, middle-click-to-close, and the in-app language override.
+/// controls appear, middle-click-to-close, closing permission prompts, and the
+/// in-app language override.
 struct GeneralSettingsPane: View {
     @Environment(AppState.self) private var appState
 
@@ -55,6 +56,11 @@ struct GeneralSettingsPane: View {
                 Toggle(isOn: $appState.overlaySettings.middleClickCloses) {
                     Text(appState.loc("Middle-click to close"))
                     Text(appState.loc("Middle-click a window in Mission Control to close it."))
+                        .settingsFooter()
+                }
+                Toggle(isOn: $appState.overlaySettings.closesPermissionPrompts) {
+                    Text(appState.loc("Allow closing permission prompts"))
+                    Text(appState.loc("Applies to the macOS prompt shown when an app asks for Accessibility access. Closing it in Mission Control is the same as clicking Deny."))
                         .settingsFooter()
                 }
             }

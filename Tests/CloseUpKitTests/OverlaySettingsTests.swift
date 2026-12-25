@@ -22,6 +22,16 @@ struct OverlaySettingsTests {
         #expect(off.enabledActions == [.close, .minimize, .zoom])
     }
 
+    @Test("closing permission prompts is opt-in: off by default, survives a round-trip when on")
+    func closesPermissionPrompts() throws {
+        #expect(!OverlaySettings().closesPermissionPrompts)
+        let on = OverlaySettings(closesPermissionPrompts: true)
+        let decoded = try JSONDecoder().decode(OverlaySettings.self, from: JSONEncoder().encode(on))
+        #expect(decoded.closesPermissionPrompts)
+        // It widens which windows can be closed; it is not an overlay button.
+        #expect(on.enabledActions == [.close, .minimize, .zoom])
+    }
+
     @Test("enabledActions preserves the fixed left-to-right order")
     func order() {
         let s = OverlaySettings(showClose: true, showMinimize: false, showZoom: true)
@@ -40,6 +50,7 @@ struct OverlaySettingsTests {
         #expect(s.showMinimize)      // omitted → default true
         #expect(s.showZoom)          // omitted → default true
         #expect(s.middleClickCloses) // omitted (pre-middle-click build) → default true
+        #expect(!s.closesPermissionPrompts) // omitted → default false (opt-in)
     }
 
     @Test("round-trips through Codable")
