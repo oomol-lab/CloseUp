@@ -3,6 +3,19 @@
     <channel>
         <title>CloseUp</title>
         <item>
+            <title>1.0.8</title>
+            <pubDate>Fri, 25 Dec 2026 09:12:34 +0000</pubDate>
+            <sparkle:version>20261225091045</sparkle:version>
+            <sparkle:shortVersionString>1.0.8</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.8
+
+- feat(overlay): add per-app middle-click actions (#21)
+]]></description>
+            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.8/CloseUp-1.0.8-arm64.zip" length="2199389" type="application/octet-stream" sparkle:edSignature="jwhVZti+pVdbJ9mhGIL/YjFu6uCgVYc/4iap3oz0WPDWNau6M3j2oAslnSXCFNoYseFmBIUHdDO5d223Bf+cAQ=="/>
+        </item>
+        <item>
             <title>1.0.7</title>
             <pubDate>Fri, 25 Dec 2026 08:00:02 +0000</pubDate>
             <sparkle:version>20261225075816</sparkle:version>
@@ -42,19 +55,6 @@
 - docs(readme): shorter, plainer READMEs in all 9 languages (#16)
 ]]></description>
             <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.6-beta.1/CloseUp-1.0.6-beta.1-arm64.zip" length="2165254" type="application/octet-stream" sparkle:edSignature="WrRkn675pavAz+boaOhBYM91FgvidnqxqlMz2u9Si18Vqu3FeWwhena1LPV60cvN8Gv49YD2K8Y3qsHYSiQbDA=="/>
-        </item>
-        <item>
-            <title>1.0.5</title>
-            <pubDate>Fri, 04 Dec 2026 09:00:53 +0000</pubDate>
-            <sparkle:version>20261204085920</sparkle:version>
-            <sparkle:shortVersionString>1.0.5</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.5
-
-- fix(overlay): support windows with self-drawn traffic lights (#15)
-]]></description>
-            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.5/CloseUp-1.0.5-arm64.zip" length="2165233" type="application/octet-stream" sparkle:edSignature="EnKnXskXwwx17hzW2FPuT3gBDA6IvuV73XY9Dto3CnKbHdpEtlakrwpbBFsEmteMK+4v6x5xMhDCu+TiwfkdBw=="/>
         </item>
     </channel>
 </rss>
