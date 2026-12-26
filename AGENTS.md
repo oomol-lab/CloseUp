@@ -122,11 +122,11 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   lights vanish on every window for the rest of the MC session until MC is
   reopened. Detect close by **polling a reliable signal: exactly while MC is
   visible, the Dock owns an exposé surface at window layer 18 (macOS ≤26) — or
-  WindowManager owns one at layer 19 (macOS 27+)** — match by owner pid
+  WindowManager owns a display-sized one at layer 19 (macOS 27+)** — match by owner pid
   (`kCGWindowOwnerPID`; the owner *name* is localized, e.g. "程序坞"), OR the two
   generations (`MissionControlSurface.exposeSurfacePresent`, no version switch:
-  each signal is pid+layer-exact and neither occurs outside MC on the other's
-  OS), debounce a few misses, then `endSession`. (Polling beats the
+  neither signal occurs outside MC on the other's OS), debounce a few misses,
+  then `endSession`. (Polling beats the
   notifications: the AX expose events are unreliable under trackpad swipes, so a
   notification-driven design — which mirrors our old approach — has the same latent
   bug the surface poll avoids.)
@@ -194,8 +194,8 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   settle starvation; settled + `overlay show` (live stream only) yet nothing
   visible = z-order sink.
 - **macOS 27 "Golden Gate" (Apple-Silicon-only; beta 1 `26A5353q`, beta 2
-  `26A5368g`) rehomed Mission Control's composition — three verified-on-27
-  facts, each independently fatal to the ≤26 recipe:**
+  `26A5368g`) rehomed Mission Control's composition — verified-on-27
+  facts, each of (1)–(3) independently fatal to the ≤26 recipe:**
   (1) **The exposé surface is now WindowManager's, at layer 19** — during MC the
   Dock owns nothing beyond its layer-20 bar, while `com.apple.WindowManager`
   owns one screen-sized layer-19 window per display (plus layer-14 Spaces
@@ -221,6 +221,12 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   inserts `.stationary` behind `#available(macOS 27.0, *)` only: ≤26's
   Dock-drawn MC composites the overlay correctly with the base set and that
   shipped-working recipe must not change untested.
+  (4) **With Stage Manager on, WindowManager owns layer-19 windows ALL the time**
+  — one per thumbnail in the side strip (66x82 to 199x164 on 26B131). Matching
+  owner + layer alone kept a false session open for hours on an ordinary desktop:
+  both session timers running (~2.3 % CPU) and the tap armed as if MC were open.
+  The WindowManager surface must therefore also cover a whole display. Never
+  loosen that check back to the layer alone.
   Also: **synthetic Mission Control gestures are DEAD on 27** — the Dock
   ignores DockSwipe CGEvents unless they carry the raw IOKit HID payload in
   private serialized-event field 4205 (root-caused in mac-mouse-fix PR #1895),
@@ -633,8 +639,12 @@ conventional behaviour; each is intentional and load-bearing.
   relaunch. A session opened by the AX notification restarts the poll, so a slow
   idle sleep already in progress cannot delay noticing the close (in-MC shortcuts
   would stay swallowed meanwhile). The 120 ms trusted cadence is a deliberate
-  responsiveness-over-power trade; measured cost with the pid cache (above) is
-  ~0.8-1.1 % CPU (Debug build, macOS 27), nearly all of it `CGWindowList`.
+  responsiveness-over-power trade; measured cost is
+  ~0.4 % CPU (Release build, macOS 27). An idle tick reads only the on-screen
+  window ids and runs the full `CGWindowListCopyWindowInfo` scan when they changed,
+  or after 8 skips in a row (`ExposeSurfaceScanner` + `SurfaceScanGate`, CloseUpKit,
+  tested). Never apply that gate to a live session: noticing the close must not
+  depend on it. Never record a failed scan as "no surface".
 - **Permission + login live in Settings, and the menu stays minimal.**
   Accessibility status and launch-at-login are surfaced only in Settings → General
   (a status badge + the "Open Accessibility Settings…" button; launch-at-login and

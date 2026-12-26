@@ -20,27 +20,33 @@ public enum MissionControlSurface {
     /// The Dock also stopped posting the `AXExpose*` notifications there, so this
     /// poll signal is the ONLY open-detection on 27. NB WindowManager exists
     /// since Ventura and owns only offscreen (negative-layer) windows while MC is
-    /// closed, so matching its layer-19 window is as tight a fingerprint as the
-    /// Dock's layer-18 was; Stage Manager interplay is unverified (no test
-    /// machine with it enabled) — if a false session ever surfaces, suspect that.
+    /// closed — EXCEPT with Stage Manager on, when every thumbnail in its side
+    /// strip is a layer-19 window too (verified on 26B131: 66x82 to 199x164). So
+    /// the layer alone is not enough: the surface must also cover a display.
     public static let windowManagerExposeLayer = 19
 
     /// Whether `windows` (a raw `CGWindowListCopyWindowInfo` array) contains a
     /// live exposé surface — the Dock-owned layer-18 window (macOS ≤26) or the
-    /// WindowManager-owned layer-19 window (macOS 27+). Checked as an OR of both
-    /// generations rather than a version switch: each signal is pid+layer-exact,
-    /// neither occurs outside Mission Control on the other's OS, and the OR
-    /// self-selects without trusting version numbers. This is the authority for
-    /// both opening and ending a session.
+    /// WindowManager-owned layer-19 window that covers one of `displays` (macOS
+    /// 27+; the size rules out Stage Manager's strip). Checked as an OR of both
+    /// generations rather than a version switch: neither signal occurs outside
+    /// Mission Control on the other's OS, and the OR self-selects without trusting
+    /// version numbers. This is the authority for both opening and ending a session.
+    /// `displays` are in CG (top-left origin) coordinates, like the window bounds.
     public static func exposeSurfacePresent(
-        in windows: [[String: Any]], dockPID: pid_t?, windowManagerPID: pid_t?
+        in windows: [[String: Any]], dockPID: pid_t?, windowManagerPID: pid_t?, displays: [CGRect]
     ) -> Bool {
         windows.contains { window in
             guard let pid = window[kCGWindowOwnerPID as String] as? pid_t,
                   let layer = window[kCGWindowLayer as String] as? Int
             else { return false }
-            return (dockPID != nil && pid == dockPID && layer == exposeLayer)
-                || (windowManagerPID != nil && pid == windowManagerPID && layer == windowManagerExposeLayer)
+            if let dockPID, pid == dockPID, layer == exposeLayer { return true }
+            guard let windowManagerPID, pid == windowManagerPID, layer == windowManagerExposeLayer,
+                  let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds)
+            else { return false }
+            // 1 pt of slack for fractional display scaling.
+            return displays.contains { frame.insetBy(dx: -1, dy: -1).contains($0) }
         }
     }
 
