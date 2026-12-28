@@ -57,6 +57,8 @@ Mission Control を開き、ウインドウにポインタを重ねるだけで�
 
 表示するボタンの選択、ショートカットの変更、中クリックで閉じる機能のオン/オフ、アプリごとの中クリックの動作の設定、言語の切り替え、ベータ版アップデートへの参加ができます。
 
+使用中のアプリの中クリックの動作は、メニューバーアイコンをクリックして設定できます。
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/settings-general-en-dark.png">

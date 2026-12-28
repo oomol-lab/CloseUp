@@ -76,6 +76,28 @@ final class AppState {
     /// The Mission Control overlay engine, alive only while enabled.
     private var engine: MissionControlEngine?
 
+    // MARK: - App in the menu bar
+
+    /// Bundle id of the app the menu bar currently belongs to, which the status
+    /// menu offers a middle-click action for. Deliberately not the frontmost app:
+    /// menu-bar apps and system prompts can be frontmost but never own the menu bar.
+    /// Observed state, so the menu's content follows every switch of apps.
+    private(set) var menuBarAppBundleID: String?
+
+    @ObservationIgnored
+    private var menuBarAppObservation: NSKeyValueObservation?
+
+    private func observeMenuBarApp() {
+        guard menuBarAppObservation == nil else { return }
+        menuBarAppObservation = NSWorkspace.shared.observe(
+            \.menuBarOwningApplication, options: [.initial]
+        ) { [weak self] workspace, _ in
+            let bundleID = workspace.menuBarOwningApplication?.bundleIdentifier
+            // The delivery thread is undocumented, so hop instead of assuming main.
+            DispatchQueue.main.async { self?.menuBarAppBundleID = bundleID }
+        }
+    }
+
     // MARK: - Launch at login
 
     @ObservationIgnored
@@ -171,6 +193,7 @@ final class AppState {
     /// Called once at launch. Idempotent.
     func start() {
         shortcuts.start()
+        observeMenuBarApp()
         applyEnabledState()
     }
 

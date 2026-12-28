@@ -57,6 +57,8 @@ brew install --cask oomol-lab/tap/closeup
 
 可以选择显示哪些按钮、修改快捷键、开关中键关闭功能、为特定应用设置不同的中键操作、切换语言，或加入测试版更新通道。
 
+要为正在使用的应用设置中键操作，点按菜单栏图标即可。
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/settings-general-zh-CN-dark.png">

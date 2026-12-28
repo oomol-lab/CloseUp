@@ -57,6 +57,8 @@ Ouvrez Mission Control et placez le pointeur sur une fenêtre. Vous pouvez aussi
 
 Choisissez les boutons affichés, modifiez les raccourcis, désactivez le clic central ou choisissez une autre action pour certaines apps, changez de langue ou passez au canal de mise à jour bêta.
 
+Pour choisir l’action du clic central de l’app que vous utilisez, cliquez sur l’icône de la barre des menus.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/settings-general-en-dark.png">

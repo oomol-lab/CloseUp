@@ -57,6 +57,8 @@ Abra o Mission Control e passe o ponteiro sobre uma janela. Você também pode f
 
 Escolha quais botões aparecem, altere atalhos, desative o clique do meio ou escolha outra ação para apps específicos, troque o idioma ou entre no canal de atualizações beta.
 
+Para definir a ação do clique do meio do app em uso, clique no ícone da barra de menus.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/settings-general-en-dark.png">

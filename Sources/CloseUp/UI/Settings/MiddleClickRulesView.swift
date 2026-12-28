@@ -102,19 +102,24 @@ private struct MiddleClickRuleRow: View {
 /// How a rule's app is shown. Resolved from the bundle id each time instead of
 /// being saved with the rule, so a moved or renamed app stays correct; an app that
 /// is no longer installed shows its bundle id. The name is the one Finder shows.
-private struct RuleApp {
+struct RuleApp {
     let name: String
-    let icon: NSImage
+    private let url: URL?
+
+    @MainActor
+    var icon: NSImage {
+        guard let url else { return NSWorkspace.shared.icon(for: .applicationBundle) }
+        return NSWorkspace.shared.icon(forFile: url.path)
+    }
 
     @MainActor
     init(bundleID: String) {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+        url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+        guard let url else {
             name = bundleID
-            icon = NSWorkspace.shared.icon(for: .applicationBundle)
             return
         }
         let displayName = FileManager.default.displayName(atPath: url.path)
         name = displayName.hasSuffix(".app") ? String(displayName.dropLast(4)) : displayName
-        icon = NSWorkspace.shared.icon(forFile: url.path)
     }
 }

@@ -649,8 +649,8 @@ conventional behaviour; each is intentional and load-bearing.
   Accessibility status and launch-at-login are surfaced only in Settings → General
   (a status badge + the "Open Accessibility Settings…" button; launch-at-login and
   hide-menu-bar-icon toggles, SMAppService for login). Keep the menu bar minimal —
-  Enable / Check for Updates / Settings / Quit — and do not add first-run alerts or
-  onboarding/warning items.
+  Enable / the current app's middle-click action (#25) / Check for Updates /
+  Settings / Quit — and do not add first-run alerts or onboarding/warning items.
 - **Self-drawn title bars: GENERIC layout rule, ALLOW-LISTED apps only (#13).**
   An app that draws its own traffic lights (a frameless Qt/Electron window) answers
   `nil` for `kAXCloseButton` & co., so the capability filter rightly shows no
@@ -694,6 +694,17 @@ conventional behaviour; each is intentional and load-bearing.
   on A and release on B, side button, red light on a ruled app. Do not assume 27
   never re-tiles after an action: with 12 windows on screen the remaining thumbnails
   moved after a minimize, with 5 they stayed put for close/minimize/hide/quit.
+- **The menu's per-app item follows the app that OWNS THE MENU BAR, never the
+  frontmost app (#25).** "Middle-Click Action for “X”" edits the same
+  `middleClickRules` as the sheet (`subscript(middleClickRuleFor:)`, CloseUpKit,
+  tested). X is `NSWorkspace.menuBarOwningApplication`: verified on 27 that
+  activating an accessory app moves `frontmostApplication` to it but leaves the menu
+  bar's owner alone, so CloseUp's own Settings, other menu-bar apps and system
+  prompts can never be named by mistake, with no exclusion list to maintain. It is
+  KVO-observed into `AppState` (KVO is documented for it), not read in the menu's
+  `body`: nothing would tell SwiftUI to re-read it, and the menu could keep naming the
+  previous app. "Use Default" REMOVES the rule; it must never write a `.close` rule,
+  which acts differently while "Middle-click to close" is off.
 - **Closing the macOS permission prompt = pressing its Deny button: OPT-IN, ONE
   process, two agreeing signals (#18).** The Accessibility prompt
   (`com.apple.accessibility.universalAccessAuthWarn`, `.accessory`, layer 0, a real

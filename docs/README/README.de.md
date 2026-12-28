@@ -57,6 +57,8 @@ Oder laden Sie das DMG unter [Releases](https://github.com/oomol-lab/CloseUp/rel
 
 Wählen Sie, welche Knöpfe erscheinen, ändern Sie Kurzbefehle, schalten Sie den Mittelklick aus oder legen Sie für bestimmte Apps eine andere Mittelklick-Aktion fest, wechseln Sie die Sprache oder nutzen Sie den Beta-Updatekanal.
 
+Um die Mittelklick-Aktion für die gerade verwendete App festzulegen, klicken Sie auf das Menüleistensymbol.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/settings-general-en-dark.png">
