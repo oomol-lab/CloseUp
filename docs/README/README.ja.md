@@ -57,6 +57,8 @@ Mission Control を開き、ウインドウにポインタを重ねるだけで�
 
 表示するボタンの選択、ショートカットの変更、中クリックで閉じる機能のオン/オフ、アプリごとの中クリックの動作の設定、言語の切り替え、ベータ版アップデートへの参加ができます。
 
+メニューバーに名前が表示されているアプリの中クリックの動作は、CloseUp のメニューバーアイコンから設定できます。メニューバーだけに常駐するアプリは、設定画面で追加してください。
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/settings-general-en-dark.png">

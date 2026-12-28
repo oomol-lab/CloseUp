@@ -48,6 +48,35 @@ struct MiddleClickRuleTests {
         ])
     }
 
+    @Test("setting an app's action adds a rule, then changes it in place")
+    func setAction() {
+        var s = OverlaySettings()
+        #expect(s[middleClickRuleFor: browser] == nil)
+
+        s[middleClickRuleFor: browser] = .minimize
+        s[middleClickRuleFor: editor] = .hide
+        s[middleClickRuleFor: browser] = .quit
+        #expect(s[middleClickRuleFor: browser] == .quit)
+        #expect(s.middleClickRules == [
+            .init(bundleID: browser, action: .quit),
+            .init(bundleID: editor, action: .hide),
+        ])
+    }
+
+    @Test("clearing an app's action removes its rule, so it follows the default again")
+    func clearAction() {
+        // Not the same as a `.close` rule: with the setting off, the default is native.
+        var s = OverlaySettings(middleClickCloses: false, middleClickRules: [
+            .init(bundleID: browser, action: .quit),
+            .init(bundleID: editor, action: .hide),
+        ])
+        s[middleClickRuleFor: browser] = nil
+        s[middleClickRuleFor: "com.example.unlisted"] = nil
+        #expect(s.middleClickRules == [.init(bundleID: editor, action: .hide)])
+        #expect(s[middleClickRuleFor: browser] == nil)
+        #expect(s.middleClickAction(forBundleID: browser) == nil)
+    }
+
     @Test("rules survive a round-trip, in order")
     func roundTrip() throws {
         let original = OverlaySettings(middleClickRules: WindowAction.allCases.map {

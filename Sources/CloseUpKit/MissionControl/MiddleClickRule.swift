@@ -30,6 +30,24 @@ public extension OverlaySettings {
         return middleClickCloses ? .close : nil
     }
 
+    /// The app's own action, or `nil` while it follows the default. Setting `nil`
+    /// removes its rule, which is not the same as a `.close` rule: the default is
+    /// native while `middleClickCloses` is off.
+    subscript(middleClickRuleFor bundleID: String) -> WindowAction? {
+        get { middleClickRules.first { $0.bundleID == bundleID }?.action }
+        set {
+            guard let newValue else {
+                middleClickRules.removeAll { $0.bundleID == bundleID }
+                return
+            }
+            if let index = middleClickRules.firstIndex(where: { $0.bundleID == bundleID }) {
+                middleClickRules[index].action = newValue
+            } else {
+                middleClickRules.append(MiddleClickRule(bundleID: bundleID, action: newValue))
+            }
+        }
+    }
+
     /// Add an app with the least destructive action a user would add it for. An app
     /// that already has a rule keeps it.
     mutating func addMiddleClickRule(forBundleID bundleID: String) {

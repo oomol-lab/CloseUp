@@ -69,6 +69,9 @@ Choose which buttons appear, change shortcuts, turn off middle-click or pick a
 different middle-click action for specific apps, switch the language, or join
 the beta update channel.
 
+To set the middle-click action for the app named in the menu bar, click the
+CloseUp icon there. Add apps that live only in the menu bar from Settings.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-general-en-dark.png">

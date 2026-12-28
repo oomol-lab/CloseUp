@@ -1,4 +1,5 @@
 import AppKit
+import CloseUpKit
 import SwiftUI
 
 /// The status-bar (menu-bar) dropdown. Rendered as a native `NSMenu` by
@@ -11,6 +12,22 @@ struct MenuBarView: View {
         @Bindable var appState = appState
 
         Toggle(appState.loc("Enable"), isOn: $appState.isEnabled)
+
+        if let bundleID = appState.menuBarAppBundleID {
+            Picker(
+                String(format: appState.loc("Middle-Click Action for “%@”"), RuleApp(bundleID: bundleID).name),
+                selection: $appState.overlaySettings[middleClickRuleFor: bundleID]
+            ) {
+                ForEach(
+                    WindowAction.available(forBundleID: bundleID, ownBundleID: Bundle.main.bundleIdentifier),
+                    id: \.self
+                ) { action in
+                    Text(appState.loc(action.titleKey)).tag(WindowAction?.some(action))
+                }
+                Divider()
+                Text(appState.loc("Use Default")).tag(WindowAction?.none)
+            }
+        }
 
         Divider()
 

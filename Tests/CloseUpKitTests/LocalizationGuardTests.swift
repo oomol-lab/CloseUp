@@ -69,6 +69,21 @@ struct LocalizationGuardTests {
         }
     }
 
+    @Test("a key's %@ placeholders survive in every translation")
+    func catalogKeepsPlaceholders() throws {
+        // A translation that lost its placeholder silently drops the value (an app's
+        // name) from the UI in that language only.
+        func placeholders(_ text: String) -> Int { text.ranges(of: "%@").count }
+        for (key, entry) in try Self.catalogStrings() {
+            for (language, localization) in entry["localizations"] as? [String: [String: Any]] ?? [:] {
+                let value = (localization["stringUnit"] as? [String: Any])?["value"] as? String ?? ""
+                if placeholders(value) != placeholders(key) {
+                    Issue.record("catalog key \"\(key)\" has a different number of %@ in \(language)")
+                }
+            }
+        }
+    }
+
     @Test("window titles are never bridged from a LocalizedStringKey")
     func noLiteralNavigationTitles() throws {
         for (name, text) in try Self.appSwiftFiles() {
