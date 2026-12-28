@@ -57,7 +57,7 @@ Abre Mission Control y pasa el puntero sobre una ventana. También puedes cerrar
 
 Elige qué botones aparecen, cambia los atajos, desactiva el clic central o elige otra acción para apps concretas, cambia el idioma o únete al canal de actualizaciones beta.
 
-Para elegir la acción de clic central de la app que estás usando, haz clic en el icono de la barra de menús.
+Para elegir la acción de clic central de la app cuyo nombre aparece en la barra de menús, haz clic allí en el icono de CloseUp. Las apps que solo están en la barra de menús se añaden en Ajustes.
 
 <p align="center">
   <picture>

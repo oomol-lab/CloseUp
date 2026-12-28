@@ -57,7 +57,7 @@ Oder laden Sie das DMG unter [Releases](https://github.com/oomol-lab/CloseUp/rel
 
 Wählen Sie, welche Knöpfe erscheinen, ändern Sie Kurzbefehle, schalten Sie den Mittelklick aus oder legen Sie für bestimmte Apps eine andere Mittelklick-Aktion fest, wechseln Sie die Sprache oder nutzen Sie den Beta-Updatekanal.
 
-Um die Mittelklick-Aktion für die gerade verwendete App festzulegen, klicken Sie auf das Menüleistensymbol.
+Um die Mittelklick-Aktion der App festzulegen, deren Name in der Menüleiste steht, klicken Sie dort auf das CloseUp-Symbol. Apps, die nur in der Menüleiste laufen, fügen Sie in den Einstellungen hinzu.
 
 <p align="center">
   <picture>
