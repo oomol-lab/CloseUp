@@ -3,6 +3,21 @@
     <channel>
         <title>CloseUp</title>
         <item>
+            <title>1.0.9-beta.2</title>
+            <pubDate>Mon, 28 Dec 2026 02:42:45 +0000</pubDate>
+            <sparkle:channel>beta</sparkle:channel>
+            <sparkle:version>20261228024103</sparkle:version>
+            <sparkle:shortVersionString>1.0.9-beta.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.9-beta.2
+
+- feat(menu): set an app's middle-click action from the menu bar (#26)
+- fix(overlay): stop Stage Manager from opening false sessions (#24)
+]]></description>
+            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.9-beta.2/CloseUp-1.0.9-beta.2-arm64.zip" length="2207077" type="application/octet-stream" sparkle:edSignature="EU9ftqf0IHLv7QKluWm7a7yjpSniRICt1cckpFDtWW3CWwXUYopjuIDotF/fpz3dhN05NiEyJGqJJNTDTNVjDg=="/>
+        </item>
+        <item>
             <title>1.0.9-beta.1</title>
             <pubDate>Sat, 26 Dec 2026 06:30:30 +0000</pubDate>
             <sparkle:channel>beta</sparkle:channel>
