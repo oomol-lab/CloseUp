@@ -154,12 +154,11 @@ public extension MiddleClickPolicy {
     ///
     /// The engine's window list is refreshed by a ~100 ms poll, and `layoutSettled`
     /// flips only when that poll sees the frames move. So for up to one tick after
-    /// a re-tile begins — most reliably right after a close, which re-tiles the
-    /// remaining thumbnails on macOS ≤26 — the layout still reads as settled while
-    /// the cached frames are the OLD ones, and a quick second click would resolve
-    /// to whatever window USED to be under the pointer. Comparing against a list
-    /// enumerated at the event closes that gap for every cause of staleness, not
-    /// just a close. `tolerance` is the engine's settle tolerance in whole pixels
+    /// a re-tile begins (e.g. after a close on macOS 27) the layout still reads as
+    /// settled while the cached frames are the OLD ones, and a quick second click
+    /// would resolve to whatever window USED to be under the pointer. Comparing
+    /// against a list enumerated at the event closes that gap for every cause of
+    /// staleness. `tolerance` is the engine's settle tolerance in whole pixels
     /// (0 normally, the degraded-settle value when the OS keeps thumbnails in
     /// perpetual micro-motion), so the two gates agree on what "still" means.
     static func framesCurrent(cached: WindowInfo?, live: WindowInfo?, tolerance: Int) -> Bool {
