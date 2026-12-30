@@ -628,13 +628,17 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   CloseUp's own red light left MC and revived the window, because only the Down was
   consumed. Do NOT clear the flag when the system disables the tap: a slow action on
   the press is what times it out, and the release is still to come.
-  (2) **While the cursor is on a slot, every settled refresh tells the Dock the
-  pointer is beside it** (`releaseDepartedHover` → `DockPointer.move`, a `mouseMoved`
-  sent with `postToPid` to the Dock alone; the real cursor does not move). That
-  clears the outline and makes swipe/⌃↑ exits safe. The point must be ON a display
-  and empty: the Dock ignores off-screen points. It is repeated because any real
-  movement highlights the slot again, and sent before every key that passes through,
-  because ⌃↑ can come before the next refresh.
+  (2) **While the cursor is on a slot, the Dock is told the pointer is beside it**
+  (`releaseDepartedHover` → `DockPointer.move`, a `mouseMoved` sent with `postToPid`
+  to the Dock alone; the real cursor does not move). That clears the outline and makes
+  swipe/⌃↑ exits safe. The point must be ON a display and empty: the Dock ignores
+  off-screen points. Any real movement highlights the slot again, and **the Dock
+  settles on the highlighted thumbnail the moment a swipe STARTS**: told 60 ms or more
+  after the start it revived the window in 16 of 16 runs, told at the start or before
+  in 0 of 8. So nothing sent during the exit helps, only a quick answer to the
+  movement does: `watchDepartedSlots` checks the cursor every 16 ms while there are
+  slots. Every settled refresh repeats it (a slot can appear under a resting cursor),
+  and so does every key that passes through.
   (3) **A left click on a slot is replaced by a Dock-only click on the empty point**,
   so it leaves MC like a click on empty space. Do NOT leave MC with
   `CoreDockSendNotification("com.apple.expose.awake")` instead: it selects the slot.

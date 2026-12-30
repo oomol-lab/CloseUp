@@ -275,6 +275,8 @@ final class MissionControlEngine {
     /// The windows CloseUp sent away this session, whose leftover slots Mission
     /// Control must not select (see `DepartedThumbnails`). Always empty on macOS 27+.
     private var departed = DepartedThumbnails()
+    /// Watches the cursor while `departed` is not empty (see `watchDepartedSlots`).
+    private var departedTask: Task<Void, Never>?
 
     private var isRunning = false
 
@@ -1115,6 +1117,25 @@ final class MissionControlEngine {
     private func recordDeparture(of leaving: [WindowInfo]) {
         if #available(macOS 27.0, *) { return }
         departed.record(leaving)
+        watchDepartedSlots()
+    }
+
+    /// Until the leftover slots are gone, answer cursor movement within a frame. The
+    /// Dock settles on the highlighted thumbnail the moment a swipe STARTS, and telling
+    /// it anything later changes nothing, so waiting for the next refresh (100 ms) lost
+    /// to a swipe that follows the movement quickly.
+    private func watchDepartedSlots() {
+        guard departedTask == nil else { return }
+        departedTask = Task { @MainActor [weak self] in
+            var last: CGPoint?
+            while self?.departed.isEmpty == false {
+                let location = CGEvent(source: nil)?.location
+                if location != last { self?.releaseDepartedHover() }
+                last = location
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+            self?.departedTask = nil
+        }
     }
 
     private func departedSlot(at point: CGPoint) -> DepartedThumbnails.Slot? {
@@ -1127,9 +1148,10 @@ final class MissionControlEngine {
 
     /// While the cursor is on a leftover slot, keep telling the Dock it is beside it.
     /// Otherwise the slot stays highlighted, and leaving Mission Control by swipe or
-    /// ⌃↑ selects it like a click would. Repeated on every refresh because any real
-    /// cursor movement highlights the slot again, and before every key that passes
-    /// through, because ⌃↑ can come before the next refresh.
+    /// ⌃↑ selects it like a click would. Repeated after every real cursor movement,
+    /// which highlights the slot again, on every refresh, because a slot can also appear
+    /// or move under a resting cursor, and before every key that passes through, because
+    /// ⌃↑ can come before either.
     private func releaseDepartedHover() {
         guard !departed.isEmpty, let location = CGEvent(source: nil)?.location,
               let emptyPoint = departedSlot(at: location)?.emptyPoint
