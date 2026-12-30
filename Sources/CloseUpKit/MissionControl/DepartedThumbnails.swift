@@ -69,8 +69,8 @@ public struct DepartedThumbnails: Equatable, Sendable {
 
     /// A point right beside `slot` where Mission Control shows nothing: on a
     /// display (the Dock ignores points off every display), and clear of every rect
-    /// in `occupied`. Left and right come first, the middle of the bottom edge last,
-    /// since an app icon can hang there. The Spaces strip and the Dock need no check:
+    /// in `occupied`. Left and right come first, and the middle of the bottom edge is
+    /// never used: an app icon can hang there. The Spaces strip and the Dock need no check:
     /// thumbnails keep farther from both than `gap` (38 pt and 13 pt, measured on
     /// 26.7.3 and 15.8.3). `nil` if nothing is free.
     static func emptyPoint(beside slot: CGRect, avoiding occupied: [CGRect], displays: [CGRect]) -> CGPoint? {
@@ -79,9 +79,9 @@ public struct DepartedThumbnails: Equatable, Sendable {
         let beside = [slot.midY, slot.minY, slot.maxY].flatMap { y in
             [CGPoint(x: slot.minX - gap, y: y), CGPoint(x: slot.maxX + gap, y: y)]
         }
-        let aboveOrBelow = [slot.minX, slot.maxX, slot.midX].flatMap { x in
+        let aboveOrBelow = [slot.minX, slot.maxX].flatMap { x in
             [CGPoint(x: x, y: slot.minY - gap), CGPoint(x: x, y: slot.maxY + gap)]
-        }
+        } + [CGPoint(x: slot.midX, y: slot.minY - gap)]
         return (beside + aboveOrBelow).first { point in
             display.contains(point) && !occupied.contains { $0.insetBy(dx: -1, dy: -1).contains(point) }
         }

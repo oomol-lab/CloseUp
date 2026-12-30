@@ -125,6 +125,17 @@ struct DepartedThumbnailsTests {
         #expect(point([left, right]) == CGPoint(x: 300, y: 292))
     }
 
+    @Test("the empty point is never below the middle, where an app icon can hang")
+    func emptyPointIsNeverBelowTheMiddle() {
+        let middle = CGRect(x: 300, y: 300, width: 200, height: 200)
+        let around = [
+            CGRect(x: 100, y: 200, width: 195, height: 400), CGRect(x: 505, y: 200, width: 200, height: 400),
+            CGRect(x: 280, y: 180, width: 240, height: 115),
+            CGRect(x: 280, y: 505, width: 60, height: 100), CGRect(x: 460, y: 505, width: 60, height: 100),
+        ]
+        #expect(DepartedThumbnails.emptyPoint(beside: middle, avoiding: [middle] + around, displays: [display]) == nil)
+    }
+
     @Test("a point on a slot finds it, with a point to use instead")
     func pointOnASlotFindsIt() {
         let found = departed([window(7, slot)]).slot(
