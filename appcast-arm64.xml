@@ -3,6 +3,21 @@
     <channel>
         <title>CloseUp</title>
         <item>
+            <title>1.1.0</title>
+            <pubDate>Wed, 30 Dec 2026 06:38:21 +0000</pubDate>
+            <sparkle:version>20261230063644</sparkle:version>
+            <sparkle:shortVersionString>1.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.1.0
+
+- fix(overlay): stop Mission Control from reviving closed windows (#29)
+- feat(menu): set an app's middle-click action from the menu bar (#26)
+- fix(overlay): stop Stage Manager from opening false sessions (#24)
+]]></description>
+            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.1.0/CloseUp-1.1.0-arm64.zip" length="2224303" type="application/octet-stream" sparkle:edSignature="22brDMgzIiY4bdkvbgirz53j6UwNtKRGXmyStOviFlrfcAAATBNmObZCbsGPkwYkQlz3+j1+5UP3rOrFOrw2Aw=="/>
+        </item>
+        <item>
             <title>1.0.9-beta.3</title>
             <pubDate>Wed, 30 Dec 2026 05:30:52 +0000</pubDate>
             <sparkle:channel>beta</sparkle:channel>
@@ -17,35 +32,6 @@
 - fix(overlay): stop Stage Manager from opening false sessions (#24)
 ]]></description>
             <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.9-beta.3/CloseUp-1.0.9-beta.3-arm64.zip" length="2224340" type="application/octet-stream" sparkle:edSignature="Fbx0XJJR5dj3SYW5OCIPKRf8U1m11B6JcDch4bts3dPDru2px8VJj8R5KdraEfM2wquH/uslKCDBpD697C1GDg=="/>
-        </item>
-        <item>
-            <title>1.0.9-beta.2</title>
-            <pubDate>Mon, 28 Dec 2026 02:42:45 +0000</pubDate>
-            <sparkle:channel>beta</sparkle:channel>
-            <sparkle:version>20261228024103</sparkle:version>
-            <sparkle:shortVersionString>1.0.9-beta.2</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.9-beta.2
-
-- feat(menu): set an app's middle-click action from the menu bar (#26)
-- fix(overlay): stop Stage Manager from opening false sessions (#24)
-]]></description>
-            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.9-beta.2/CloseUp-1.0.9-beta.2-arm64.zip" length="2207077" type="application/octet-stream" sparkle:edSignature="EU9ftqf0IHLv7QKluWm7a7yjpSniRICt1cckpFDtWW3CWwXUYopjuIDotF/fpz3dhN05NiEyJGqJJNTDTNVjDg=="/>
-        </item>
-        <item>
-            <title>1.0.9-beta.1</title>
-            <pubDate>Sat, 26 Dec 2026 06:30:30 +0000</pubDate>
-            <sparkle:channel>beta</sparkle:channel>
-            <sparkle:version>20261226062850</sparkle:version>
-            <sparkle:shortVersionString>1.0.9-beta.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.9-beta.1
-
-- fix(overlay): stop Stage Manager from opening false sessions (#24)
-]]></description>
-            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.9-beta.1/CloseUp-1.0.9-beta.1-arm64.zip" length="2201480" type="application/octet-stream" sparkle:edSignature="BGFE/MCUz5Ecstfsyhsa0G7+UzqmF+4lSryrCaX+gxfoo7jZn2K48ekuh7mh3tdd1N1pNnlxSSBtPQblMcKnAQ=="/>
         </item>
         <item>
             <title>1.0.8</title>
@@ -72,20 +58,6 @@
 - feat(overlay): add opt-in closing of macOS permission prompts (#19)
 ]]></description>
             <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.7/CloseUp-1.0.7-arm64.zip" length="2175086" type="application/octet-stream" sparkle:edSignature="oK8RiTXABZlfAkxOgmN2eSXwnPYlg1vjzIDKOKrSjBBrauDwMaK4N+1O+gIua7r4NmFnCWRhkSui6X9nIvEMBw=="/>
-        </item>
-        <item>
-            <title>1.0.6</title>
-            <pubDate>Fri, 25 Dec 2026 03:44:49 +0000</pubDate>
-            <sparkle:version>20261225034305</sparkle:version>
-            <sparkle:shortVersionString>1.0.6</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.6
-
-- fix(overlay): stop idle poll from querying every running app (#17)
-- docs(readme): shorter, plainer READMEs in all 9 languages (#16)
-]]></description>
-            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.6/CloseUp-1.0.6-arm64.zip" length="2170474" type="application/octet-stream" sparkle:edSignature="NS5kz8X5ixDkYesyW4konVHWlI0Slon0i52OxCzipfE3l2H4sY6mA8P1RyNv+Joxl/zvEfpfo3Hs4/fmtS1nDQ=="/>
         </item>
     </channel>
 </rss>
