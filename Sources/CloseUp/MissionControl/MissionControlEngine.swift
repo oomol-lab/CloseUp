@@ -489,8 +489,6 @@ final class MissionControlEngine {
                     self.surfaceSeenThisSession = true
                     if !self.sessionActive { self.beginSession() }
                 } else if self.sessionActive {
-                    // The slots went with the surface; a quick re-open is laid out anew.
-                    self.departed.reset()
                     // Surface gone — stop intercepting shortcuts immediately (above),
                     // and tear the session down once it has stayed gone past the
                     // close-miss debounce.
@@ -1102,7 +1100,7 @@ final class MissionControlEngine {
         // A sent-away window's leftover slot looks empty, so clicking it does what
         // clicking empty space does. The click itself must never reach the Dock, which
         // would bring the window back.
-        if let slot = departedSlot(at: point, thumbnails: enumerateThumbnails) {
+        if let slot = departedSlot(at: point) {
             Log.missionControl.debug("click on leftover slot \(slot.frame.debugDescription, privacy: .public) → click empty point \(slot.emptyPoint?.debugDescription ?? "none", privacy: .public)")
             if let emptyPoint = slot.emptyPoint { DockPointer.click(at: emptyPoint) }
             return false
@@ -1119,28 +1117,22 @@ final class MissionControlEngine {
         departed.record(leaving)
     }
 
-    /// The leftover slot at `point`, with the empty point beside it if there is one;
-    /// `nil` if there is no slot or a live thumbnail is there.
-    private func departedSlot(
-        at point: CGPoint, thumbnails: () -> [WindowInfo]
-    ) -> (frame: CGRect, emptyPoint: CGPoint?)? {
+    private func departedSlot(at point: CGPoint) -> DepartedThumbnails.Slot? {
         guard mcSurfacePresent, !departed.isEmpty else { return nil }
-        let slots = departed.slots(in: cgWindowDescriptions(of: departed.windowIDs))
-        guard let slot = slots.first(where: { $0.contains(point) }) else { return nil }
-        let live = thumbnails()
-        guard live.frontmost(containing: point) == nil else { return nil }
-        return (slot, DepartedThumbnails.emptyPoint(
-            beside: slot, avoiding: slots + live.map(\.frame), displays: Self.activeDisplayBoundsCG()
-        ))
+        return departed.slot(
+            at: point, entries: cgWindowDescriptions(of: departed.windowIDs),
+            thumbnails: enumerateThumbnails, displays: Self.activeDisplayBoundsCG()
+        )
     }
 
     /// While the cursor is on a leftover slot, keep telling the Dock it is beside it.
     /// Otherwise the slot stays highlighted, and leaving Mission Control by swipe or
     /// ⌃↑ selects it like a click would. Repeated on every refresh because any real
-    /// cursor movement highlights the slot again.
+    /// cursor movement highlights the slot again, and before every key that passes
+    /// through, because ⌃↑ can come before the next refresh.
     private func releaseDepartedHover() {
         guard !departed.isEmpty, let location = CGEvent(source: nil)?.location,
-              let emptyPoint = departedSlot(at: location, thumbnails: { windows })?.emptyPoint
+              let emptyPoint = departedSlot(at: location)?.emptyPoint
         else { return }
         DockPointer.move(to: emptyPoint)
     }
@@ -1316,6 +1308,7 @@ final class MissionControlEngine {
             apply(shortcut)
             return false // swallow — the shortcut consumed the key
         }
+        releaseDepartedHover() // the key may be ⌃↑
         return true
     }
 

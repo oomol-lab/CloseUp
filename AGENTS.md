@@ -626,20 +626,24 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   (1) **A swallowed left press swallows its release too** (`EventTap.swallowsLeftUp`).
   The Dock selects on the RELEASE, and a lone Up is enough: in those runs clicking
   CloseUp's own red light left MC and revived the window, because only the Down was
-  consumed.
+  consumed. Do NOT clear the flag when the system disables the tap: a slow action on
+  the press is what times it out, and the release is still to come.
   (2) **While the cursor is on a slot, every settled refresh tells the Dock the
   pointer is beside it** (`releaseDepartedHover` → `DockPointer.move`, a `mouseMoved`
   sent with `postToPid` to the Dock alone; the real cursor does not move). That
   clears the outline and makes swipe/⌃↑ exits safe. The point must be ON a display
   and empty: the Dock ignores off-screen points. It is repeated because any real
-  movement highlights the slot again.
+  movement highlights the slot again, and sent before every key that passes through,
+  because ⌃↑ can come before the next refresh.
   (3) **A left click on a slot is replaced by a Dock-only click on the empty point**,
   so it leaves MC like a click on empty space. Do NOT leave MC with
   `CoreDockSendNotification("com.apple.expose.awake")` instead: it selects the slot.
   `DepartedThumbnails` (CloseUpKit, tested) holds the ids of the windows CloseUp sent
   away and finds their slots. An ordered-out window's CGWindowList bounds FOLLOW its
   slot when the Dock re-tiles; a window still on screen (a save sheet) is an ordinary
-  thumbnail. **Only a window that still exists has a slot here.** A destroyed one
+  thumbnail. The ids survive a surface gap shorter than the close-miss debounce, like
+  the session itself: MC may still be there, slots included. **Only a window that
+  still exists has a slot here.** A destroyed one
   (most apps' close, every quit) keeps its harmless native outline: it cannot come
   back, and its last known frame goes stale once the Spaces strip expands, where it
   would swallow clicks on the Spaces. Do NOT "complete" the outline fix with recorded

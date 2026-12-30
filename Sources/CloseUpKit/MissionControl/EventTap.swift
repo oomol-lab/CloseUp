@@ -41,7 +41,9 @@ public final class EventTap {
     private var source: CFRunLoopSource?
     fileprivate var handlers: Handlers?
     /// The last left press was swallowed, so its release must be too: the Dock
-    /// selects a thumbnail on the RELEASE, even one whose press it never saw.
+    /// selects a thumbnail on the RELEASE, even one whose press it never saw. Kept when
+    /// the system disables the tap: a slow action on the press is what makes it time
+    /// out, and the release is still to come. The next press sets it anew.
     private var swallowsLeftUp = false
 
     public init() {}

@@ -100,6 +100,47 @@ struct DepartedThumbnailsTests {
         #expect(point == CGPoint(x: 412, y: 350))
     }
 
+    @Test("the empty point falls back to the ends of a side")
+    func emptyPointFallsBackToTheEndsOfASide() {
+        // A thumbnail across the middle of each side, but not across the top left end.
+        let middle = CGRect(x: 300, y: 300, width: 200, height: 200)
+        let neighbours = [
+            CGRect(x: 180, y: 320, width: 115, height: 200), CGRect(x: 505, y: 280, width: 200, height: 240),
+            CGRect(x: 280, y: 505, width: 240, height: 100), CGRect(x: 280, y: 180, width: 240, height: 115),
+        ]
+        let point = DepartedThumbnails.emptyPoint(beside: middle, avoiding: [middle] + neighbours, displays: [display])
+        #expect(point == CGPoint(x: 292, y: 300))
+    }
+
+    @Test("a point on a slot finds it, with a point to use instead")
+    func pointOnASlotFindsIt() {
+        let found = departed([window(7, slot)]).slot(
+            at: CGPoint(x: 200, y: 200), entries: [entry(7, slot, onScreen: false)],
+            thumbnails: { [window(8, CGRect(x: 519, y: 78, width: 488, height: 301))] }, displays: [display]
+        )
+        #expect(found == .init(frame: slot, emptyPoint: CGPoint(x: 15, y: slot.midY)))
+    }
+
+    @Test("a live thumbnail over a slot wins")
+    func liveThumbnailOverASlotWins() {
+        let found = departed([window(7, slot)]).slot(
+            at: CGPoint(x: 200, y: 200), entries: [entry(7, slot, onScreen: false)],
+            thumbnails: { [window(8, slot)] }, displays: [display]
+        )
+        #expect(found == nil)
+    }
+
+    @Test("away from every slot the thumbnails are not even read")
+    func awayFromEverySlotTheThumbnailsAreNotRead() {
+        var read = false
+        let found = departed([window(7, slot)]).slot(
+            at: CGPoint(x: 900, y: 600), entries: [entry(7, slot, onScreen: false)],
+            thumbnails: { read = true; return [] }, displays: [display]
+        )
+        #expect(found == nil)
+        #expect(!read)
+    }
+
     @Test("no empty point when nothing is free")
     func noEmptyPointWhenNothingIsFree() {
         #expect(DepartedThumbnails.emptyPoint(beside: slot, avoiding: [display], displays: [display]) == nil)
