@@ -3,6 +3,21 @@
     <channel>
         <title>CloseUp</title>
         <item>
+            <title>1.0.9-beta.3</title>
+            <pubDate>Wed, 30 Dec 2026 05:30:53 +0000</pubDate>
+            <sparkle:channel>beta</sparkle:channel>
+            <sparkle:version>20261230052916</sparkle:version>
+            <sparkle:shortVersionString>1.0.9-beta.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.9-beta.3
+
+- fix(overlay): stop Mission Control from reviving closed windows (#29)
+- feat(menu): set an app's middle-click action from the menu bar (#26)
+- fix(overlay): stop Stage Manager from opening false sessions (#24)
+]]></description>
+            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.9-beta.3/CloseUp-1.0.9-beta.3-x86_64.zip" length="2328237" type="application/octet-stream" sparkle:edSignature="r0YLTRh06UPV6+QygL8+m1dwb9Gbl/bzMKJ0ssdg0FANIfYWDrxxk0r98Be8g6iexAlwyS+I3XI7/+pk1Xj2Bg=="/>
+        </item>
+        <item>
             <title>1.0.9-beta.2</title>
             <pubDate>Mon, 28 Dec 2026 02:42:45 +0000</pubDate>
             <sparkle:channel>beta</sparkle:channel>
@@ -65,19 +80,6 @@
 - docs(readme): shorter, plainer READMEs in all 9 languages (#16)
 ]]></description>
             <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.6/CloseUp-1.0.6-x86_64.zip" length="2270067" type="application/octet-stream" sparkle:edSignature="ODT6iU6rmberC3Xe4gnW4rzh6knyS9QUao1VXW03EAKjfbtTJs9d2acz6vXLfNPHHPZHfEENT9yQo9IktHyMAA=="/>
-        </item>
-        <item>
-            <title>1.0.6-beta.1</title>
-            <pubDate>Tue, 08 Dec 2026 01:14:51 +0000</pubDate>
-            <sparkle:channel>beta</sparkle:channel>
-            <sparkle:version>20261208011322</sparkle:version>
-            <sparkle:shortVersionString>1.0.6-beta.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[## CloseUp 1.0.6-beta.1
-
-- docs(readme): shorter, plainer READMEs in all 9 languages (#16)
-]]></description>
-            <enclosure url="https://github.com/oomol-lab/CloseUp/releases/download/v1.0.6-beta.1/CloseUp-1.0.6-beta.1-x86_64.zip" length="2263865" type="application/octet-stream" sparkle:edSignature="9hVJ3l4n7sTxD5ntvQm0iSCv/Q52CYMePAJlUluGcQrCQsPtvDZRdKZgCXhvP9Qxg7hr88VYgVhbhB5EiQJpBQ=="/>
         </item>
     </channel>
 </rss>
