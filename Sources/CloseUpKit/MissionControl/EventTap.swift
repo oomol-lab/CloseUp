@@ -11,7 +11,8 @@ import CoreGraphics
 @MainActor
 public final class EventTap {
     public struct Handlers {
-        /// Left-mouse-down at a CG-space point. Return `true` to pass through.
+        /// Left-mouse-down at a CG-space point. Return `true` to pass through; the
+        /// tap swallows the release of a press that was swallowed.
         public var onClick: (CGPoint) -> Bool
         /// Other-button (2 = middle, 3+ = side buttons) press at a CG-space
         /// point, with its `mouseEventButtonNumber`. Return `true` to pass through.
@@ -39,6 +40,9 @@ public final class EventTap {
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
     fileprivate var handlers: Handlers?
+    /// The last left press was swallowed, so its release must be too: the Dock
+    /// selects a thumbnail on the RELEASE, even one whose press it never saw.
+    private var swallowsLeftUp = false
 
     public init() {}
 
@@ -48,8 +52,10 @@ public final class EventTap {
     public func start(handlers: Handlers) -> Bool {
         guard tap == nil else { return true }
         self.handlers = handlers
+        swallowsLeftUp = false
 
         let mask = (1 << CGEventType.leftMouseDown.rawValue)
+            | (1 << CGEventType.leftMouseUp.rawValue)
             | (1 << CGEventType.otherMouseDown.rawValue)
             | (1 << CGEventType.otherMouseUp.rawValue)
             | (1 << CGEventType.keyDown.rawValue)
@@ -100,7 +106,16 @@ public final class EventTap {
         switch type {
         case .leftMouseDown:
             let location = event.location
-            return MainActor.assumeIsolated { handlers?.onClick(location) ?? true }
+            return MainActor.assumeIsolated {
+                let passes = handlers?.onClick(location) ?? true
+                swallowsLeftUp = !passes
+                return passes
+            }
+        case .leftMouseUp:
+            return MainActor.assumeIsolated {
+                defer { swallowsLeftUp = false }
+                return !swallowsLeftUp
+            }
         case .otherMouseDown:
             let location = event.location
             let button = event.getIntegerValueField(.mouseEventButtonNumber)

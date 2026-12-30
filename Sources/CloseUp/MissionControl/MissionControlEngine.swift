@@ -272,6 +272,10 @@ final class MissionControlEngine {
     /// Reset at every session boundary so a press can never fire across sessions.
     private var middleClick = MiddleClickPairing()
 
+    /// The windows CloseUp sent away this session, whose leftover slots Mission
+    /// Control must not select (see `DepartedThumbnails`). Always empty on macOS 27+.
+    private var departed = DepartedThumbnails()
+
     private var isRunning = false
 
     init(
@@ -391,6 +395,7 @@ final class MissionControlEngine {
         // frame-stability settle gate's job (`layoutSettled`), not the cursor guard.
         clearReshowSuppression() // fresh MC session — lights live again
         middleClick.reset()
+        departed.reset()
         pivotHeight = Self.menuBarScreenHeight()
         refreshWindows()
         Log.missionControl.notice("session begin (windows=\(self.windows.count, privacy: .public))")
@@ -484,6 +489,8 @@ final class MissionControlEngine {
                     self.surfaceSeenThisSession = true
                     if !self.sessionActive { self.beginSession() }
                 } else if self.sessionActive {
+                    // The slots went with the surface; a quick re-open is laid out anew.
+                    self.departed.reset()
                     // Surface gone — stop intercepting shortcuts immediately (above),
                     // and tear the session down once it has stayed gone past the
                     // close-miss debounce.
@@ -520,6 +527,7 @@ final class MissionControlEngine {
     private func resyncSession() {
         pivotHeight = Self.menuBarScreenHeight()
         resetSettleState() // the new space re-tiles — hide until it settles
+        departed.reset() // the Dock drops leftover slots on a Space switch
         hovered = nil
         retireOverlayWindow()
         refreshWindows()
@@ -542,6 +550,7 @@ final class MissionControlEngine {
         lastMouseLocation = nil
         clearReshowSuppression() // MC closed; nothing left to re-show
         middleClick.reset()
+        departed.reset()
         mouseTask?.cancel(); mouseTask = nil
         fetchTask?.cancel(); fetchTask = nil
         // NB: do NOT cancel `lifecycleTask` here — it runs for the engine's whole
@@ -697,6 +706,9 @@ final class MissionControlEngine {
             from: windowFrames, to: newFrames,
             tolerance: settleTolerancePx
         )
+        // Not while the frames move: a point beside the slot could be on a thumbnail by
+        // the time the Dock gets it.
+        if sessionActive, !churning { releaseDepartedHover() }
         let oldFrames = windowFrames // kept one tick for the starvation tripwire's churn sample
         windowFrames = newFrames
         // The first refresh of a session only establishes the baseline — there is
@@ -1087,7 +1099,50 @@ final class MissionControlEngine {
         suppressOverlayReshow = true
         scheduleSuppressReshowClear()
         hideOverlay()
+        // A sent-away window's leftover slot looks empty, so clicking it does what
+        // clicking empty space does. The click itself must never reach the Dock, which
+        // would bring the window back.
+        if let slot = departedSlot(at: point, thumbnails: enumerateThumbnails) {
+            Log.missionControl.debug("click on leftover slot \(slot.frame.debugDescription, privacy: .public) → click empty point \(slot.emptyPoint?.debugDescription ?? "none", privacy: .public)")
+            if let emptyPoint = slot.emptyPoint { DockPointer.click(at: emptyPoint) }
+            return false
+        }
         return true // pass through — Mission Control handles the click
+    }
+
+    // MARK: - Leftover slots of sent-away windows (macOS ≤26)
+
+    /// Remember windows CloseUp is about to send away. macOS 27 closes the gap
+    /// itself, so nothing is recorded there and Mission Control stays fully native.
+    private func recordDeparture(of leaving: [WindowInfo]) {
+        if #available(macOS 27.0, *) { return }
+        departed.record(leaving)
+    }
+
+    /// The leftover slot at `point`, with the empty point beside it if there is one;
+    /// `nil` if there is no slot or a live thumbnail is there.
+    private func departedSlot(
+        at point: CGPoint, thumbnails: () -> [WindowInfo]
+    ) -> (frame: CGRect, emptyPoint: CGPoint?)? {
+        guard mcSurfacePresent, !departed.isEmpty else { return nil }
+        let slots = departed.slots(in: cgWindowDescriptions(of: departed.windowIDs))
+        guard let slot = slots.first(where: { $0.contains(point) }) else { return nil }
+        let live = thumbnails()
+        guard live.frontmost(containing: point) == nil else { return nil }
+        return (slot, DepartedThumbnails.emptyPoint(
+            beside: slot, avoiding: slots + live.map(\.frame), displays: Self.activeDisplayBoundsCG()
+        ))
+    }
+
+    /// While the cursor is on a leftover slot, keep telling the Dock it is beside it.
+    /// Otherwise the slot stays highlighted, and leaving Mission Control by swipe or
+    /// ⌃↑ selects it like a click would. Repeated on every refresh because any real
+    /// cursor movement highlights the slot again.
+    private func releaseDepartedHover() {
+        guard !departed.isEmpty, let location = CGEvent(source: nil)?.location,
+              let emptyPoint = departedSlot(at: location, thumbnails: { windows })?.emptyPoint
+        else { return }
+        DockPointer.move(to: emptyPoint)
     }
 
     /// The live inputs for routing a middle-button event at `point`; the rule
@@ -1122,8 +1177,8 @@ final class MissionControlEngine {
         }
         // `windows` is up to one refresh tick (~100 ms) behind the screen, and
         // `layoutSettled` only flips once a refresh SEES the frames move — so right
-        // after a close re-tiles the grid, a quick second click would resolve to
-        // the window that USED to be under the pointer. Re-enumerate at the event
+        // after the grid re-tiles, a quick second click would resolve to the window
+        // that USED to be under the pointer. Re-enumerate at the event
         // and require the thumbnail under the point to be where the cache has it.
         // The live snapshot (not the cached entry) becomes the target, so the
         // press/release pairing compares what was on screen at each event. Only
@@ -1274,6 +1329,7 @@ final class MissionControlEngine {
             guard let hovered else { NSSound.beep(); return }
             switch shortcut {
             case .hideAllExceptHovered:
+                recordDeparture(of: windows.filter { $0.ownerPID != hovered.ownerPID && $0.ownerPID != ownPID })
                 // Hide every OTHER regular app system-wide — not just the apps that
                 // happen to have a captured Mission Control thumbnail — excluding the
                 // hovered app and CloseUp itself. Like the system Hide-Others (⌥⌘H),
@@ -1290,6 +1346,7 @@ final class MissionControlEngine {
                 // app — never every app's windows (that cross-app close-everything was a
                 // data-loss footgun, fixed). ⌥⌘W close-all and ⌥⌘M minimize-all are a
                 // symmetric pair, mirroring "Hide All but This".
+                recordDeparture(of: windows.filter { $0.ownerPID == hovered.ownerPID })
                 performer.performOnAllWindows(
                     action, ofApp: hovered.ownerPID, closesPermissionPrompts: closesPermissionPromptsProvider()
                 )
@@ -1310,6 +1367,11 @@ final class MissionControlEngine {
             // Zoom brings the window forward, so settle Mission Control first.
             performer.wakeMissionControl()
             retireOverlayWindow()
+        }
+        switch action {
+        case .close, .minimize: recordDeparture(of: [window])
+        case .hide, .quit: recordDeparture(of: windows.filter { $0.ownerPID == window.ownerPID })
+        case .zoom: break // brings the window forward and leaves Mission Control
         }
         performer.perform(action, on: window, closesPermissionPrompts: closesPermissionPromptsProvider())
     }

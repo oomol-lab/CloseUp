@@ -443,7 +443,7 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   early-outs when the cursor has not moved since the last tick (a plain `CGPoint`
   inequality on `lastMouseLocation`) — only (re)resolve/show the cluster when the cursor
   actually moved. The `CGEvent` tap is kept minimal — `{LeftMouseDown,
-  OtherMouseDown, OtherMouseUp, KeyDown}`, i.e. clicks + hotkeys ONLY, **no mouseMoved/scroll/gesture API** —
+  LeftMouseUp, OtherMouseDown, OtherMouseUp, KeyDown}`, i.e. clicks + hotkeys ONLY, **no mouseMoved/scroll/gesture API** —
   so the engine has NO way to read the trackpad gesture phase, by design; the
   cursor-movement check is what keeps the lights from appearing early. The
   consequence: a Mission Control swipe **never moves the cursor**, so while MC is
@@ -534,10 +534,10 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   rules bullet, #20, under the design decisions.) **`layoutSettled` alone is NOT a
   sufficient freshness gate for a destructive click:** `windows` is refreshed by the ~100 ms poll and the flag only
   flips once a refresh SEES the frames move, so for up to a tick after a re-tile
-  begins (most reliably right after a close on ≤26) the layout reads settled while
+  begins (a close on 27, the Spaces strip expanding) the layout reads settled while
   the cached frames are the old ones — a quick second click would close whatever
   USED to be under the pointer (PR #11 review; unit-tested, NOT reproduced on
-  screen — a close does not re-tile on macOS 27). So the engine re-runs
+  screen). So the engine re-runs
   `enumerateThumbnails()` inside the tap callback (one CGWindowList pass, only when
   the answer can lead to a close) and blocks unless the window under the point has
   the same id and frame as the cache. The validated LIVE snapshot — not the cached
@@ -568,10 +568,12 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   blocked. With the setting OFF and no per-app rules nothing is blocked and
   middle-click is fully native
   (selects). At rest, empty space is left to MC. A dropped click costs a second
-  click, a wrong target costs a window (on macOS ≤26 a close re-tiles the remaining
-  thumbnails under a parked cursor, so the settle gate is what stops a fast second
-  click from closing the wrong one; on 27 a close leaves a gap and nothing slides
-  in). `MiddleClickPairing` swallows the press when it lands on a target and then
+  click, a wrong target costs a window. (Corrected in #22, this was the wrong way
+  round: on 26.7.3 and 15.8.3 a close does NOT re-tile the remaining thumbnails,
+  measured with 10 windows, and leaves a dead slot, see the leftover-slot bullet. On
+  27 (26A428) it CAN: with 4 windows the other three moved under a parked cursor. So
+  the settle gate is what stops a fast second click from closing the wrong one there;
+  on ≤26 expanding the Spaces strip re-tiles.) `MiddleClickPairing` swallows the press when it lands on a target and then
   ALWAYS swallows its release, firing on the release only if it resolves to the
   SAME target (window id AND frame, within the settle tolerance) and that target
   is not `.blocked` — Mission
@@ -609,6 +611,45 @@ behaviour (live `CGWindowList` / AX inspection) and the official headers.
   dead for the rest of the MC session" class for any click that doesn't dismiss MC.
   A button hit must NOT suppress — MC stays open, so the lights re-show on the next
   hover for back-to-back window management.
+- **On macOS ≤26 the Dock must never get to SELECT a sent-away window's leftover
+  slot (#22, #7).** After a window is ordered out (close, minimize, hide, quit) the
+  Dock keeps its slot until MC closes or the Space changes: hovering it draws the
+  blue outline + label, and selecting it orders the window back in behind its app's
+  back. An app that only hides its window on close (as DingTalk seems to, from the
+  report) then has a zombie: on screen for the window server, `isVisible == false` for the app,
+  gone from its `AXWindows`, deaf to clicks. CloseUp cannot close it (no AX window →
+  no lights, middle-click blocked), and hiding/unhiding or re-opening the app does
+  not heal it. Verified on 26.7.3 and 15.8.3 (GitHub runners, synthetic input). What
+  selects the slot: a left click, and leaving MC by swipe-down or ⌃↑ while the
+  pointer is on it. What does not: Esc, middle/side clicks, or leaving with the
+  pointer elsewhere. Three parts, all needed:
+  (1) **A swallowed left press swallows its release too** (`EventTap.swallowsLeftUp`).
+  The Dock selects on the RELEASE, and a lone Up is enough: in those runs clicking
+  CloseUp's own red light left MC and revived the window, because only the Down was
+  consumed.
+  (2) **While the cursor is on a slot, every settled refresh tells the Dock the
+  pointer is beside it** (`releaseDepartedHover` → `DockPointer.move`, a `mouseMoved`
+  sent with `postToPid` to the Dock alone; the real cursor does not move). That
+  clears the outline and makes swipe/⌃↑ exits safe. The point must be ON a display
+  and empty: the Dock ignores off-screen points. It is repeated because any real
+  movement highlights the slot again.
+  (3) **A left click on a slot is replaced by a Dock-only click on the empty point**,
+  so it leaves MC like a click on empty space. Do NOT leave MC with
+  `CoreDockSendNotification("com.apple.expose.awake")` instead: it selects the slot.
+  `DepartedThumbnails` (CloseUpKit, tested) holds the ids of the windows CloseUp sent
+  away and finds their slots. An ordered-out window's CGWindowList bounds FOLLOW its
+  slot when the Dock re-tiles; a window still on screen (a save sheet) is an ordinary
+  thumbnail. **Only a window that still exists has a slot here.** A destroyed one
+  (most apps' close, every quit) keeps its harmless native outline: it cannot come
+  back, and its last known frame goes stale once the Spaces strip expands, where it
+  would swallow clicks on the Spaces. Do NOT "complete" the outline fix with recorded
+  frames. (2) and (3) are off on macOS 27, which leaves no slot. Of 15 scripted cases
+  13 failed without the fix on 26.7.3 and all passed with it on both systems, as did
+  clicking a Space in the strip where the sent-away thumbnail had been. (1) also runs
+  on 27: red and yellow lights, middle-click, the gap it leaves and a live thumbnail
+  were checked on screen there (26A428). Real ≤26 hardware (trackpad swipe, DingTalk
+  itself) is NOT confirmed. Unlike the sink/no-paint bugs this one DOES reproduce with
+  synthetic input.
 
 ## Deliberate design decisions (do not "fix" these)
 

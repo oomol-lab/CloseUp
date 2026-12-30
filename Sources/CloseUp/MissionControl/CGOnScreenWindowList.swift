@@ -18,6 +18,16 @@ struct CGOnScreenWindowList: OnScreenWindowListProviding {
     }
 }
 
+/// Descriptions of `windowIDs`, on screen or not (`CGWindowListCopyWindowInfo` can
+/// only list ordered-out windows by copying every window of every app). An id whose
+/// window no longer exists is left out.
+func cgWindowDescriptions(of windowIDs: Set<CGWindowID>) -> [[String: Any]] {
+    // Like the id list above, the array holds raw ids rather than objects.
+    var ids = windowIDs.map { UnsafeRawPointer(bitPattern: UInt($0)) }
+    let array = CFArrayCreate(kCFAllocatorDefault, &ids, ids.count, nil)
+    return CGWindowListCreateDescriptionFromArray(array) as? [[String: Any]] ?? []
+}
+
 /// Public CoreGraphics API, but its header marks it unavailable to Swift because
 /// the returned array holds raw integers rather than objects.
 @_silgen_name("CGWindowListCreate")
