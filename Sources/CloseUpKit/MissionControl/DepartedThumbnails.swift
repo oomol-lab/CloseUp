@@ -69,21 +69,20 @@ public struct DepartedThumbnails: Equatable, Sendable {
 
     /// A point right beside `slot` where Mission Control shows nothing: on a
     /// display (the Dock ignores points off every display), and clear of every rect
-    /// in `occupied`. The sides come first: above a thumbnail may be the Spaces
-    /// strip, and its app icon hangs off the bottom edge. Each side is tried at its
-    /// middle, then at its ends. `nil` if nothing is free.
+    /// in `occupied`. Left and right come first, the middle of the bottom edge last,
+    /// since an app icon can hang there. The Spaces strip and the Dock need no check:
+    /// thumbnails keep farther from both than `gap` (38 pt and 13 pt, measured on
+    /// 26.7.3 and 15.8.3). `nil` if nothing is free.
     static func emptyPoint(beside slot: CGRect, avoiding occupied: [CGRect], displays: [CGRect]) -> CGPoint? {
         let center = CGPoint(x: slot.midX, y: slot.midY)
         guard let display = displays.first(where: { $0.contains(center) }) else { return nil }
-        let candidates = [(slot.midX, slot.midY), (slot.minX, slot.minY), (slot.maxX, slot.maxY)].flatMap { x, y in
-            [
-                CGPoint(x: slot.minX - gap, y: y),
-                CGPoint(x: slot.maxX + gap, y: y),
-                CGPoint(x: x, y: slot.maxY + gap),
-                CGPoint(x: x, y: slot.minY - gap),
-            ]
+        let beside = [slot.midY, slot.minY, slot.maxY].flatMap { y in
+            [CGPoint(x: slot.minX - gap, y: y), CGPoint(x: slot.maxX + gap, y: y)]
         }
-        return candidates.first { point in
+        let aboveOrBelow = [slot.minX, slot.maxX, slot.midX].flatMap { x in
+            [CGPoint(x: x, y: slot.minY - gap), CGPoint(x: x, y: slot.maxY + gap)]
+        }
+        return (beside + aboveOrBelow).first { point in
             display.contains(point) && !occupied.contains { $0.insetBy(dx: -1, dy: -1).contains(point) }
         }
     }

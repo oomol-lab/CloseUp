@@ -112,6 +112,19 @@ struct DepartedThumbnailsTests {
         #expect(point == CGPoint(x: 292, y: 300))
     }
 
+    @Test("the empty point is above or below only when both sides are blocked")
+    func emptyPointIsAboveOrBelowOnlyWhenBothSidesAreBlocked() {
+        let middle = CGRect(x: 300, y: 300, width: 200, height: 200)
+        let left = CGRect(x: 100, y: 250, width: 195, height: 300)
+        let right = CGRect(x: 505, y: 250, width: 200, height: 300)
+        let rightTop = CGRect(x: 505, y: 280, width: 200, height: 215)
+        func point(_ neighbours: [CGRect]) -> CGPoint? {
+            DepartedThumbnails.emptyPoint(beside: middle, avoiding: [middle] + neighbours, displays: [display])
+        }
+        #expect(point([left, rightTop]) == CGPoint(x: 508, y: 500))
+        #expect(point([left, right]) == CGPoint(x: 300, y: 292))
+    }
+
     @Test("a point on a slot finds it, with a point to use instead")
     func pointOnASlotFindsIt() {
         let found = departed([window(7, slot)]).slot(
